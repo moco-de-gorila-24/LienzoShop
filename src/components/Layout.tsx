@@ -15,7 +15,7 @@ export function Layout() {
           </Link>
           <nav className="flex items-center gap-6 text-sm">
             <NavLink to="/" end className={({ isActive }) => (isActive ? "font-semibold" : "text-stone-600 hover:text-stone-900")}>
-              Tienda
+              Diseños
             </NavLink>
             <NavLink
               to={session ? "/cuenta" : "/entrar"}

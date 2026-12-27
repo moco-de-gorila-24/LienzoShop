@@ -1,47 +1,45 @@
-import { useSearchParams } from "react-router";
-import { fetchCategories, fetchProducts } from "../lib/api";
+import { Link } from "react-router";
+import { fetchDesigns, fetchShirtOptions } from "../lib/api";
+import { formatMoney } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
-import { ProductCard } from "../components/ProductCard";
+import { TeeMockup } from "../components/TeeMockup";
 import { ErrorMessage, Loading } from "../components/Status";
 
 export function Home() {
-  const [params, setParams] = useSearchParams();
-  const category = params.get("categoria") ?? undefined;
-  const categories = useAsync(fetchCategories, []);
-  const products = useAsync(() => fetchProducts(category), [category]);
-
-  const chip = (active: boolean) =>
-    `rounded-full border px-4 py-1.5 text-sm transition ${
-      active ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 hover:border-stone-900"
-    }`;
+  const designs = useAsync(fetchDesigns, []);
+  const options = useAsync(fetchShirtOptions, []);
+  const previewColor = options.data?.colors[0]?.hex ?? "#f5f5f4";
 
   return (
     <>
-      <section className="mb-10">
-        <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">Arte para tus paredes</h1>
+      <section className="mb-12">
+        <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">Tu camiseta, tu diseño</h1>
         <p className="mt-3 max-w-xl text-stone-600">
-          Lienzos y láminas impresos con tintas de museo. Envío a todo México.
+          Elige un diseño, el color y la talla. La imprimimos para ti en algodón 100% y te la enviamos a todo México.
         </p>
+        {options.data && (
+          <div className="mt-5 flex gap-2" aria-label="Colores disponibles">
+            {options.data.colors.map((c) => (
+              <span key={c.id} title={c.name} className="h-6 w-6 rounded-full ring-1 ring-stone-300" style={{ background: c.hex }} />
+            ))}
+          </div>
+        )}
       </section>
 
-      <div className="mb-8 flex flex-wrap gap-2">
-        <button className={chip(!category)} onClick={() => setParams({})}>
-          Todo
-        </button>
-        {categories.data?.map((c) => (
-          <button key={c.id} className={chip(category === c.slug)} onClick={() => setParams({ categoria: c.slug })}>
-            {c.name}
-          </button>
-        ))}
-      </div>
-
-      {products.loading && <Loading />}
-      {products.error && <ErrorMessage error={products.error} />}
-      {products.data && products.data.length === 0 && (
-        <p className="py-20 text-center text-stone-500">No hay productos en esta categoría todavía.</p>
-      )}
+      <h2 className="mb-6 text-lg font-semibold">Elige un diseño</h2>
+      {designs.loading && <Loading />}
+      {designs.error && <ErrorMessage error={designs.error} />}
+      {designs.data?.length === 0 && <p className="py-20 text-center text-stone-500">Pronto habrá diseños aquí.</p>}
       <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-        {products.data?.map((p) => <ProductCard key={p.id} product={p} />)}
+        {designs.data?.map((d) => (
+          <Link key={d.id} to={`/diseno/${d.slug}`} className="group block">
+            <div className="rounded-lg bg-stone-100 p-4 transition group-hover:bg-stone-200">
+              <TeeMockup colorHex={previewColor} imageUrl={d.image_url} alt={`Camiseta ${d.name}`} className="w-full" />
+            </div>
+            <h3 className="mt-3 font-medium">{d.name}</h3>
+            <p className="text-sm text-stone-600">{formatMoney(d.price_cents)}</p>
+          </Link>
+        ))}
       </div>
     </>
   );

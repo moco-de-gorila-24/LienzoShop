@@ -6,7 +6,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
-import { ProductPage } from "./pages/ProductPage";
+import { DesignPage } from "./pages/DesignPage";
 import { CartPage } from "./pages/CartPage";
 import { CheckoutSuccess } from "./pages/CheckoutSuccess";
 import { Login } from "./pages/Login";
@@ -28,7 +28,7 @@ createRoot(document.getElementById("root")!).render(
           <Routes>
             <Route element={<Layout />}>
               <Route index element={<Home />} />
-              <Route path="producto/:slug" element={<ProductPage />} />
+              <Route path="diseno/:slug" element={<DesignPage />} />
               <Route path="carrito" element={<CartPage />} />
               <Route path="checkout/exito" element={<CheckoutSuccess />} />
               <Route path="entrar" element={<Login />} />

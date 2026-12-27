@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useCart } from "../context/CartContext";
 import { startCheckout } from "../lib/api";
 import { formatMoney } from "../lib/format";
+import { TeeMockup } from "../components/TeeMockup";
 
 export function CartPage() {
   const { items, subtotalCents, setQuantity, remove } = useCart();
@@ -13,7 +14,9 @@ export function CartPage() {
     setLoading(true);
     setError(null);
     try {
-      const url = await startCheckout(items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })));
+      const url = await startCheckout(
+        items.map((i) => ({ designId: i.designId, colorId: i.colorId, size: i.size, quantity: i.quantity })),
+      );
       window.location.assign(url);
     } catch (e) {
       setError((e as Error).message);
@@ -26,7 +29,7 @@ export function CartPage() {
       <div className="py-20 text-center">
         <h1 className="font-serif text-3xl font-semibold">Tu carrito está vacío</h1>
         <Link to="/" className="mt-6 inline-block rounded bg-stone-900 px-6 py-3 text-white hover:bg-stone-700">
-          Ir a la tienda
+          Ver diseños
         </Link>
       </div>
     );
@@ -38,41 +41,43 @@ export function CartPage() {
         <h1 className="mb-6 font-serif text-3xl font-semibold">Carrito</h1>
         <ul className="divide-y divide-stone-200 border-y border-stone-200">
           {items.map((item) => (
-            <li key={item.variantId} className="flex gap-4 py-5">
-              <Link to={`/producto/${item.productSlug}`} className="h-24 w-24 shrink-0 overflow-hidden rounded bg-stone-200">
-                {item.image && <img src={item.image} alt={item.productName} className="h-full w-full object-cover" />}
+            <li key={item.key} className="flex gap-4 py-5">
+              <Link to={`/diseno/${item.designSlug}`} className="w-24 shrink-0 rounded bg-stone-100 p-2">
+                <TeeMockup colorHex={item.colorHex} imageUrl={item.imageUrl} alt={`Camiseta ${item.designName}`} className="w-full" />
               </Link>
               <div className="flex flex-1 flex-col">
                 <div className="flex justify-between gap-4">
                   <div>
-                    <Link to={`/producto/${item.productSlug}`} className="font-medium hover:underline">
-                      {item.productName}
+                    <Link to={`/diseno/${item.designSlug}`} className="font-medium hover:underline">
+                      Camiseta “{item.designName}”
                     </Link>
-                    <p className="text-sm text-stone-500">{item.variantName}</p>
+                    <p className="text-sm text-stone-500">
+                      {item.colorName} · Talla {item.size}
+                    </p>
                   </div>
                   <p className="font-medium">{formatMoney(item.priceCents * item.quantity)}</p>
                 </div>
-                <div className="mt-auto flex items-center gap-4 text-sm">
+                <div className="mt-auto flex items-center gap-4 pt-3 text-sm">
                   <div className="flex items-center rounded border border-stone-300">
                     <button
                       className="px-3 py-1 disabled:opacity-30"
-                      onClick={() => setQuantity(item.variantId, item.quantity - 1)}
+                      onClick={() => setQuantity(item.key, item.quantity - 1)}
                       disabled={item.quantity <= 1}
-                      aria-label="Quitar uno"
+                      aria-label="Quitar una"
                     >
                       −
                     </button>
                     <span className="w-8 text-center">{item.quantity}</span>
                     <button
                       className="px-3 py-1 disabled:opacity-30"
-                      onClick={() => setQuantity(item.variantId, item.quantity + 1)}
-                      disabled={item.quantity >= item.stock}
-                      aria-label="Agregar uno"
+                      onClick={() => setQuantity(item.key, item.quantity + 1)}
+                      disabled={item.quantity >= 20}
+                      aria-label="Agregar una"
                     >
                       +
                     </button>
                   </div>
-                  <button className="text-stone-500 underline hover:text-stone-900" onClick={() => remove(item.variantId)}>
+                  <button className="text-stone-500 underline hover:text-stone-900" onClick={() => remove(item.key)}>
                     Eliminar
                   </button>
                 </div>

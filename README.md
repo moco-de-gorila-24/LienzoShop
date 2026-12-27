@@ -1,20 +1,23 @@
 # LienzoShop
 
-E-commerce con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Auth, Storage, Edge Functions) y **Stripe Checkout**.
+Tienda de **camisetas personalizadas** con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Auth, Storage, Edge Functions) y **Stripe Checkout**.
+
+Un solo modelo de camiseta. El cliente elige un **diseño del catálogo**, el **color** de la camiseta y la **talla**, y ve una vista previa al momento.
+Precio = precio del diseño + extra de la talla (por ejemplo, XXG +$30). Se imprime bajo pedido: no se lleva inventario.
 
 ## Cómo funciona
 
 ```
 Navegador (React)
-  ├─ lee catálogo ───────────────► Supabase (RLS: solo productos activos)
+  ├─ lee diseños, colores, tallas ► Supabase (RLS: solo lo activo)
   ├─ "Pagar" ──► Edge Function create-checkout-session
-  │                 ├─ valida precios y stock en la BD
-  │                 ├─ crea pedido "pending" + partidas
+  │                 ├─ valida diseño, color, talla y precio en la BD
+  │                 ├─ crea pedido "pending" + partidas (copia de lo que hay que imprimir)
   │                 └─ crea Checkout Session ──► Stripe
   └─ redirige a Stripe ─► paga ─► vuelve a /checkout/exito
                                    └─ get-order (consulta por session_id)
 Stripe ──► Edge Function stripe-webhook (firma verificada)
-              ├─ checkout.session.completed / async_payment_succeeded → "paid" + descuenta stock
+              ├─ checkout.session.completed / async_payment_succeeded → "paid"
               ├─ checkout.session.expired / async_payment_failed → "cancelled"
               └─ charge.refunded → "refunded"
 ```
@@ -26,12 +29,14 @@ Los montos se guardan en centavos (MXN).
 
 ```
 src/                      React
-  pages/                  Home, ProductPage, CartPage, CheckoutSuccess, Login, Account
+  pages/                  Home (diseños), DesignPage (personalizador), CartPage, CheckoutSuccess, Login, Account
+  components/TeeMockup    Vista previa SVG de la camiseta con color + diseño
   context/                Carrito (localStorage) y sesión
   lib/api.ts              Consultas a Supabase y llamadas a Edge Functions
 supabase/
-  migrations/             Esquema, RLS, bucket de imágenes
-  seed.sql                Catálogo de prueba
+  migrations/             Esquema (designs, shirt_colors, shirt_sizes, orders), RLS, bucket "designs"
+  seed.sql                4 diseños, 5 colores y 5 tallas de prueba
+public/designs/           SVG de los diseños de prueba
   functions/              create-checkout-session, stripe-webhook, get-order
 ```
 
@@ -73,7 +78,14 @@ Entra una vez con tu correo y luego, en Studio (http://127.0.0.1:54323) → SQL:
 update public.profiles set is_admin = true
 where id = (select id from auth.users where email = 'tu@correo.com');
 ```
-Un admin puede crear y editar categorías, productos, variantes, imágenes y pedidos (por RLS).
+Un admin puede crear y editar diseños, colores, tallas y pedidos (por RLS).
+
+### Agregar un diseño
+
+1. Sube el arte (PNG con fondo transparente o SVG, cuadrado) al bucket `designs` en Studio → Storage.
+2. Copia su URL pública e inserta una fila en `designs` con `name`, `slug`, `image_url` y `price_cents`.
+
+Los pedidos pagados guardan la URL del arte, el color y la talla de cada camiseta: es lo que necesitas para imprimir.
 
 ## Producción
 
@@ -102,6 +114,7 @@ Un admin puede crear y editar categorías, productos, variantes, imágenes y ped
 
 ## Pendientes conocidos
 
-- El stock se valida al iniciar el pago y se descuenta al confirmarse; dos compras simultáneas de la última pieza pueden sobrevender (el stock no baja de 0). Para piezas únicas conviene reservar stock al crear la sesión.
+- No se lleva inventario de camisetas lisas: si se acaba un color o talla, desactívalo (`is_active = false`).
+- La vista previa es una ilustración; para fotos reales de la camiseta habría que cambiar `TeeMockup` por imágenes por color.
 - No hay panel de administración todavía: se administra desde Supabase Studio.
 - Faltan correos transaccionales propios (Stripe puede enviar recibos: Settings → Emails).

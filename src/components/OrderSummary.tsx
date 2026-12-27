@@ -12,9 +12,13 @@ export function OrderSummary({ order }: { order: Order }) {
       </header>
       <ul className="mt-4 divide-y divide-stone-100 text-sm">
         {order.order_items.map((item, i) => (
-          <li key={i} className="flex justify-between py-2">
-            <span>
-              {item.quantity} × {item.product_name} <span className="text-stone-500">({item.variant_name})</span>
+          <li key={i} className="flex justify-between gap-4 py-2">
+            <span className="flex items-center gap-2">
+              <span className="h-4 w-4 shrink-0 rounded-full ring-1 ring-stone-300" style={{ background: item.color_hex }} />
+              <span>
+                {item.quantity} × Camiseta “{item.design_name}”{" "}
+                <span className="text-stone-500">({item.color_name} · {item.size})</span>
+              </span>
             </span>
             <span>{formatMoney(item.unit_price_cents * item.quantity)}</span>
           </li>

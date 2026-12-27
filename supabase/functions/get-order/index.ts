@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
     .from("orders")
     .select(
       "id, status, email, currency, subtotal_cents, shipping_cents, total_cents, created_at, " +
-        "order_items(product_name, variant_name, unit_price_cents, quantity)",
+        "order_items(design_name, design_image_url, color_name, color_hex, size, unit_price_cents, quantity)",
     )
     .eq("stripe_session_id", sessionId)
     .maybeSingle();

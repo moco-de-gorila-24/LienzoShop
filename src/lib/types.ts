@@ -1,33 +1,31 @@
-export type Category = {
-  id: string;
-  name: string;
-  slug: string;
-};
-
-export type Variant = {
-  id: string;
-  name: string;
-  price_cents: number;
-  compare_at_cents: number | null;
-  stock: number;
-  position: number;
-};
-
-export type Product = {
+export type Design = {
   id: string;
   name: string;
   slug: string;
   description: string;
-  images: string[];
-  category_id: string | null;
-  product_variants: Variant[];
+  image_url: string;
+  price_cents: number;
+};
+
+export type ShirtColor = {
+  id: string;
+  name: string;
+  hex: string;
+};
+
+export type ShirtSize = {
+  code: string;
+  extra_cents: number;
 };
 
 export type OrderStatus = "pending" | "paid" | "fulfilled" | "cancelled" | "refunded";
 
 export type OrderItem = {
-  product_name: string;
-  variant_name: string;
+  design_name: string;
+  design_image_url: string;
+  color_name: string;
+  color_hex: string;
+  size: string;
   unit_price_cents: number;
   quantity: number;
 };
@@ -45,12 +43,15 @@ export type Order = {
 };
 
 export type CartItem = {
-  variantId: string;
-  quantity: number;
-  productName: string;
-  productSlug: string;
-  variantName: string;
+  key: string; // designId|colorId|size
+  designId: string;
+  designSlug: string;
+  designName: string;
+  imageUrl: string;
+  colorId: string;
+  colorName: string;
+  colorHex: string;
+  size: string;
   priceCents: number;
-  image: string | null;
-  stock: number;
+  quantity: number;
 };

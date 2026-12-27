@@ -1,16 +1,18 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { CartItem } from "../lib/types";
 
-const STORAGE_KEY = "lienzoshop.cart.v1";
+const STORAGE_KEY = "lienzoshop.cart.v2";
 const MAX_QTY = 20;
+
+type NewItem = Omit<CartItem, "key" | "quantity">;
 
 type CartState = {
   items: CartItem[];
   count: number;
   subtotalCents: number;
-  add: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
-  setQuantity: (variantId: string, quantity: number) => void;
-  remove: (variantId: string) => void;
+  add: (item: NewItem, quantity?: number) => void;
+  setQuantity: (key: string, quantity: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
 };
 
@@ -25,9 +27,7 @@ function load(): CartItem[] {
   }
 }
 
-function clamp(quantity: number, stock: number) {
-  return Math.max(1, Math.min(quantity, stock, MAX_QTY));
-}
+const clamp = (quantity: number) => Math.max(1, Math.min(quantity, MAX_QTY));
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(load);
@@ -39,23 +39,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // Actions only use the functional setter, so they never change identity.
   const actions = useMemo(
     () => ({
-      add: (item: Omit<CartItem, "quantity">, quantity = 1) =>
+      add: (item: NewItem, quantity = 1) =>
         setItems((prev) => {
-          const existing = prev.find((i) => i.variantId === item.variantId);
+          const key = `${item.designId}|${item.colorId}|${item.size}`;
+          const existing = prev.find((i) => i.key === key);
           if (existing) {
-            return prev.map((i) =>
-              i.variantId === item.variantId
-                ? { ...i, ...item, quantity: clamp(i.quantity + quantity, item.stock) }
-                : i,
-            );
+            return prev.map((i) => (i.key === key ? { ...i, ...item, quantity: clamp(i.quantity + quantity) } : i));
           }
-          return [...prev, { ...item, quantity: clamp(quantity, item.stock) }];
+          return [...prev, { ...item, key, quantity: clamp(quantity) }];
         }),
-      setQuantity: (variantId: string, quantity: number) =>
-        setItems((prev) =>
-          prev.map((i) => (i.variantId === variantId ? { ...i, quantity: clamp(quantity, i.stock) } : i)),
-        ),
-      remove: (variantId: string) => setItems((prev) => prev.filter((i) => i.variantId !== variantId)),
+      setQuantity: (key: string, quantity: number) =>
+        setItems((prev) => prev.map((i) => (i.key === key ? { ...i, quantity: clamp(quantity) } : i))),
+      remove: (key: string) => setItems((prev) => prev.filter((i) => i.key !== key)),
       clear: () => setItems((prev) => (prev.length ? [] : prev)),
     }),
     [],
