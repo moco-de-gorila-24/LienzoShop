@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
+import { Captcha, type CaptchaHandle } from "../components/Captcha";
 import { INPUT, Notice } from "../components/Form";
 import { authError } from "../lib/authErrors";
 import { supabase } from "../lib/supabase";
@@ -10,12 +11,20 @@ export function ForgotPassword() {
   const [email, setEmail] = useState(typed ?? "");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
+  const captcha = useRef<CaptchaHandle>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setStatus("sending");
     setError("");
+    const captchaToken = await captcha.current?.getToken();
+    if (!captchaToken) {
+      setError(authError({ code: "captcha_failed" }));
+      setStatus("idle");
+      return;
+    }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      captchaToken,
       redirectTo: `${window.location.origin}/nueva-contrasena`,
     });
     if (error) setError(authError(error));
@@ -49,6 +58,7 @@ export function ForgotPassword() {
             />
           </label>
           {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+          <Captcha ref={captcha} />
           <button disabled={status === "sending"} className="btn w-full">
             {status === "sending" ? "Enviando…" : "Enviar enlace"}
           </button>

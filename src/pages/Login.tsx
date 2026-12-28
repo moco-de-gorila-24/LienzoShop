@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
+import { Captcha, type CaptchaHandle } from "../components/Captcha";
 import { INPUT } from "../components/Form";
 import { NewPasswordFields, PasswordField, passwordProblem } from "../components/Password";
 import { useAuth } from "../context/AuthContext";
@@ -18,6 +19,7 @@ export function Login() {
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const captcha = useRef<CaptchaHandle>(null);
 
   if (session) return <Navigate to={toCart ? "/carrito" : "/cuenta"} replace />;
 
@@ -27,9 +29,16 @@ export function Login() {
     if (problem) return setError(problem);
     setLoading(true);
     setError("");
+    const captchaToken = await captcha.current?.getToken();
+    if (!captchaToken) {
+      setError(authError({ code: "captcha_failed" }));
+      setLoading(false);
+      return;
+    }
+    const credentials = { email, password, options: { captchaToken } };
     const { data, error } = isNew
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
+      ? await supabase.auth.signUp(credentials)
+      : await supabase.auth.signInWithPassword(credentials);
     // On success the session changes and the redirect above takes over.
     if (error) setError(authError(error));
     // Only when the Supabase project has "Confirm email" turned on.
@@ -90,6 +99,7 @@ export function Login() {
           </div>
         )}
         {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+        <Captcha ref={captcha} />
         <button disabled={loading} className="btn w-full">
           {loading ? "Un momento…" : isNew ? "Crear cuenta" : "Entrar"}
         </button>

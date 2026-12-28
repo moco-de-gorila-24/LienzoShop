@@ -79,6 +79,9 @@ Los clientes entran con correo y contraseña (mínimo 8 caracteres, con letras y
 Si olvidan la contraseña, en `/recuperar` piden un enlace por correo para poner otra. Es el único correo que envía el inicio de sesión.
 En local no sale a internet: llega a Mailpit, http://127.0.0.1:54324
 
+Un captcha (Cloudflare Turnstile) evita que un programa adivine contraseñas. Supabase lo exige al entrar, crear cuenta y recuperar la contraseña.
+En local usa las claves públicas de prueba de Cloudflare, que siempre aprueban.
+
 Las tarjetas las guarda Stripe, ligadas a `profiles.stripe_customer_id`: aquí nunca se escriben ni se almacenan.
 La dirección principal se copia a Stripe al pagar, para que aparezca ya escrita.
 
@@ -132,8 +135,10 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    En Authentication → Sign In / Providers → Email, desactiva *Confirm email* y pide contraseñas de 8 caracteres con letras y números.
    Para recuperar contraseñas: agrega `https://tu-dominio.com/nueva-contrasena` a *Redirect URLs*, configura un SMTP propio en Authentication → Emails
    y pega ahí `supabase/templates/recuperar.html` en *Reset password*.
+   Captcha: crea un widget en Cloudflare → Turnstile con tu dominio. Su *site key* va en `VITE_TURNSTILE_SITE_KEY` y su *secret key* en Authentication → Attack Protection.
+   No uses `supabase config push`: activaría en producción el captcha de prueba, que deja pasar a cualquiera.
 5. Para OXXO u otros métodos, actívalos en Stripe → Settings → Payment methods (Checkout los muestra solo).
-6. Despliega el frontend (Vercel, Netlify, Cloudflare Pages) con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
+6. Despliega el frontend (Vercel, Netlify, Cloudflare Pages) con `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_TURNSTILE_SITE_KEY`.
    Configura el *fallback* de SPA para que todas las rutas sirvan `index.html`.
 
 ## Pendientes conocidos
