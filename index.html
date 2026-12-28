@@ -1,16 +1,22 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="LienzoShop — arte para tus paredes" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="LienzoShop — camisetas y tazas personalizadas" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@700;800&display=swap"
       rel="stylesheet"
     />
+    <script>
+      // Dark is the default; apply a saved choice before the first paint.
+      try {
+        if (localStorage.getItem("lienzoshop.theme") === "light") document.documentElement.dataset.theme = "light";
+      } catch {}
+    </script>
     <title>LienzoShop</title>
   </head>
   <body>

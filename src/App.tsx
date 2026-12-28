@@ -1,0 +1,40 @@
+import { BrowserRouter, Link, Route, Routes } from "react-router";
+import { AuthProvider } from "./context/AuthContext";
+import { CartProvider } from "./context/CartContext";
+import { Layout } from "./components/Layout";
+import { Home } from "./pages/Home";
+import { DesignPage } from "./pages/DesignPage";
+import { CartPage } from "./pages/CartPage";
+import { CheckoutSuccess } from "./pages/CheckoutSuccess";
+import { Login } from "./pages/Login";
+import { Account } from "./pages/Account";
+
+function NotFound() {
+  return (
+    <p className="py-20 text-center">
+      Página no encontrada. <Link to="/" className="text-link">Volver a la tienda</Link>
+    </p>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <CartProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Home />} />
+              <Route path="diseno/:slug" element={<DesignPage />} />
+              <Route path="carrito" element={<CartPage />} />
+              <Route path="checkout/exito" element={<CheckoutSuccess />} />
+              <Route path="entrar" element={<Login />} />
+              <Route path="cuenta" element={<Account />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </CartProvider>
+    </AuthProvider>
+  );
+}

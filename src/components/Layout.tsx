@@ -1,46 +1,49 @@
-import { Link, NavLink, Outlet } from "react-router";
-import { useCart } from "../context/CartContext";
-import { useAuth } from "../context/AuthContext";
+import { useEffect } from "react";
+import { Link, Outlet, useLocation, useNavigationType } from "react-router";
+import { fetchProducts } from "../lib/api";
+import { useAsync } from "../lib/useAsync";
+import { BottomBar, Sidebar } from "./Navigation";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Layout() {
-  const { count } = useCart();
-  const { session } = useAuth();
+  const options = useAsync(fetchProducts, []);
+  const products = options.data?.map((o) => o.product);
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
+
+  // The navigation is always at hand, so links get clicked from halfway down a page. "Back" keeps the browser's position.
+  useEffect(() => {
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [key, navigationType]);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 border-b border-stone-200 bg-stone-50/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link to="/" className="font-serif text-2xl font-semibold tracking-tight">
-            Lienzo<span className="text-amber-600">Shop</span>
-          </Link>
-          <nav className="flex items-center gap-6 text-sm">
-            <NavLink to="/" end className={({ isActive }) => (isActive ? "font-semibold" : "text-stone-600 hover:text-stone-900")}>
-              Tienda
-            </NavLink>
-            <NavLink
-              to={session ? "/cuenta" : "/entrar"}
-              className={({ isActive }) => (isActive ? "font-semibold" : "text-stone-600 hover:text-stone-900")}
-            >
-              {session ? "Mi cuenta" : "Entrar"}
-            </NavLink>
-            <Link
-              to="/carrito"
-              className="rounded-full bg-stone-900 px-4 py-2 font-medium text-white hover:bg-stone-700"
-              aria-label={`Carrito, ${count} artículos`}
-            >
-              Carrito{count > 0 && <span className="ml-2 rounded-full bg-amber-500 px-2 text-xs text-stone-900">{count}</span>}
-            </Link>
-          </nav>
-        </div>
+    <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <Sidebar products={products} loading={options.loading} />
+
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-4 py-1.5 lg:hidden">
+        <Link to="/" className="font-display text-xl font-extrabold tracking-tight">
+          LienzoShop
+        </Link>
+        <ThemeToggle compact />
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
-        <Outlet />
-      </main>
+      <div className="@container flex min-h-screen flex-col overflow-x-clip">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 lg:px-8 bajo:py-6">
+          <Outlet context={options} />
+        </main>
 
-      <footer className="border-t border-stone-200 py-8 text-center text-sm text-stone-500">
-        © {new Date().getFullYear()} LienzoShop · Pagos seguros con Stripe
-      </footer>
+        <footer className="mt-10 bg-pie text-white">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6 px-4 py-10 lg:px-8 bajo:py-6">
+            <div>
+              <p className="font-display text-2xl font-extrabold">LienzoShop</p>
+              <p className="mt-1 text-white/75">Camisetas y tazas impresas bajo pedido.</p>
+            </div>
+            <p className="text-sm text-white/75">© {new Date().getFullYear()} LienzoShop · Pagos seguros con Stripe</p>
+          </div>
+        </footer>
+      </div>
+
+      <BottomBar products={products} />
     </div>
   );
 }

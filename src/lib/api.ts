@@ -1,53 +1,46 @@
 import { supabase } from "./supabase";
-import type { Category, Order, Product } from "./types";
+import type { Design, Order, Product, ProductColor, ProductSize } from "./types";
 
-const PRODUCT_FIELDS =
-  "id, name, slug, description, images, category_id, " +
-  "product_variants(id, name, price_cents, compare_at_cents, stock, position)";
+const DESIGN_FIELDS = "id, name, slug, description, image_url, price_cents";
+const ORDER_FIELDS =
+  "id, status, email, currency, subtotal_cents, shipping_cents, total_cents, created_at, " +
+  "order_items(product_name, design_name, design_image_url, color_name, color_hex, size, unit_price_cents, quantity)";
 
-function sortVariants(p: Product): Product {
-  return { ...p, product_variants: [...p.product_variants].sort((a, b) => a.position - b.position) };
-}
-
-export async function fetchCategories(): Promise<Category[]> {
-  const { data, error } = await supabase
-    .from("categories")
-    .select("id, name, slug")
-    .order("position");
+export async function fetchDesigns(): Promise<Design[]> {
+  const { data, error } = await supabase.from("designs").select(DESIGN_FIELDS).order("position");
   if (error) throw error;
   return data;
 }
 
-export async function fetchProducts(categorySlug?: string): Promise<Product[]> {
-  let query = supabase.from("products").select(PRODUCT_FIELDS).order("created_at", { ascending: false });
-  if (categorySlug) {
-    const { data: cat } = await supabase.from("categories").select("id").eq("slug", categorySlug).maybeSingle();
-    if (!cat) return [];
-    query = query.eq("category_id", cat.id);
-  }
-  const { data, error } = await query.returns<Product[]>();
+export async function fetchDesign(slug: string): Promise<Design | null> {
+  const { data, error } = await supabase.from("designs").select(DESIGN_FIELDS).eq("slug", slug).maybeSingle();
   if (error) throw error;
-  return data.map(sortVariants);
+  return data;
 }
 
-export async function fetchProduct(slug: string): Promise<Product | null> {
-  const { data, error } = await supabase
-    .from("products")
-    .select(PRODUCT_FIELDS)
-    .eq("slug", slug)
-    .returns<Product[]>()
-    .maybeSingle();
-  if (error) throw error;
-  return data ? sortVariants(data) : null;
+export type ProductOptions = { product: Product; colors: ProductColor[]; sizes: ProductSize[] };
+
+/** Every product on sale with its own colors and sizes, in display order. */
+export async function fetchProducts(): Promise<ProductOptions[]> {
+  const [products, colors, sizes] = await Promise.all([
+    supabase.from("products").select("slug, name, plural, material, price_cents").order("position"),
+    supabase.from("product_colors").select("id, product, name, hex").order("position"),
+    supabase.from("product_sizes").select("product, code, extra_cents").order("position"),
+  ]);
+  if (products.error) throw products.error;
+  if (colors.error) throw colors.error;
+  if (sizes.error) throw sizes.error;
+  return products.data.map((product) => ({
+    product,
+    colors: colors.data.filter((c) => c.product === product.slug),
+    sizes: sizes.data.filter((s) => s.product === product.slug),
+  }));
 }
 
 export async function fetchMyOrders(): Promise<Order[]> {
   const { data, error } = await supabase
     .from("orders")
-    .select(
-      "id, status, email, currency, subtotal_cents, shipping_cents, total_cents, created_at, " +
-        "order_items(product_name, variant_name, unit_price_cents, quantity)",
-    )
+    .select(ORDER_FIELDS)
     .neq("status", "pending")
     .order("created_at", { ascending: false })
     .returns<Order[]>();
@@ -65,7 +58,9 @@ async function functionError(error: unknown, fallback: string): Promise<Error> {
   return new Error(fallback);
 }
 
-export async function startCheckout(items: { variantId: string; quantity: number }[]): Promise<string> {
+export type CheckoutLine = { designId: string; colorId: string; size: string; quantity: number };
+
+export async function startCheckout(items: CheckoutLine[]): Promise<string> {
   const { data, error } = await supabase.functions.invoke<{ url: string }>("create-checkout-session", {
     body: { items },
   });

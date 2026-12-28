@@ -1,20 +1,23 @@
 # LienzoShop
 
-E-commerce con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Auth, Storage, Edge Functions) y **Stripe Checkout**.
+Tienda de **camisetas y tazas personalizadas** con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Auth, Storage, Edge Functions) y **Stripe Checkout**.
+
+El cliente elige el **producto**, un **diseño del catálogo**, el **color** y, en camisetas, la **talla**, y ve una vista previa al momento.
+Precio = precio del producto (taza: $199) o, si no tiene uno propio, el del diseño (camisetas) + extra de la talla (por ejemplo, XXG +$30). Se imprime bajo pedido: no se lleva inventario.
 
 ## Cómo funciona
 
 ```
 Navegador (React)
-  ├─ lee catálogo ───────────────► Supabase (RLS: solo productos activos)
+  ├─ lee productos, diseños, colores, tallas ► Supabase (RLS: solo lo activo)
   ├─ "Pagar" ──► Edge Function create-checkout-session
-  │                 ├─ valida precios y stock en la BD
-  │                 ├─ crea pedido "pending" + partidas
+  │                 ├─ valida producto, diseño, color, talla y precio en la BD
+  │                 ├─ crea pedido "pending" + partidas (copia de lo que hay que imprimir)
   │                 └─ crea Checkout Session ──► Stripe
   └─ redirige a Stripe ─► paga ─► vuelve a /checkout/exito
                                    └─ get-order (consulta por session_id)
 Stripe ──► Edge Function stripe-webhook (firma verificada)
-              ├─ checkout.session.completed / async_payment_succeeded → "paid" + descuenta stock
+              ├─ checkout.session.completed / async_payment_succeeded → "paid" + correo al vendedor (Resend)
               ├─ checkout.session.expired / async_payment_failed → "cancelled"
               └─ charge.refunded → "refunded"
 ```
@@ -26,12 +29,15 @@ Los montos se guardan en centavos (MXN).
 
 ```
 src/                      React
-  pages/                  Home, ProductPage, CartPage, CheckoutSuccess, Login, Account
+  pages/                  Home (diseños), DesignPage (personalizador), CartPage, CheckoutSuccess, Login, Account
+  components/ProductMockup  Vista previa: foto del producto teñida del color elegido + diseño
+  components/Navigation   Toda la navegación: barra lateral en PC, barra inferior en teléfono
   context/                Carrito (localStorage) y sesión
   lib/api.ts              Consultas a Supabase y llamadas a Edge Functions
 supabase/
-  migrations/             Esquema, RLS, bucket de imágenes
-  seed.sql                Catálogo de prueba
+  migrations/             Esquema (products, designs, product_colors, product_sizes, orders), RLS, bucket "designs"
+  seed.sql                12 diseños, y los colores y tallas de cada producto, de prueba
+public/designs/           SVG de los diseños de prueba
   functions/              create-checkout-session, stripe-webhook, get-order
 ```
 
@@ -57,6 +63,7 @@ supabase/
    npm run stripe:listen     # imprime whsec_...
    ```
 5. **Variables de las funciones:** copia `supabase/functions/.env.example` a `supabase/functions/.env` y llena `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET`.
+   Para recibir un correo por cada venta, llena también `RESEND_API_KEY` y `SELLER_EMAIL` (el correo de tu cuenta de [Resend](https://resend.com)).
 6. **Funciones y frontend** (dos terminales más):
    ```sh
    npm run functions:serve
@@ -73,7 +80,22 @@ Entra una vez con tu correo y luego, en Studio (http://127.0.0.1:54323) → SQL:
 update public.profiles set is_admin = true
 where id = (select id from auth.users where email = 'tu@correo.com');
 ```
-Un admin puede crear y editar categorías, productos, variantes, imágenes y pedidos (por RLS).
+Un admin puede crear y editar productos, diseños, colores, tallas y pedidos (por RLS).
+
+### Agregar un diseño
+
+1. Sube el arte (PNG con fondo transparente o SVG, cuadrado) al bucket `designs` en Studio → Storage.
+2. Copia su URL pública e inserta una fila en `designs` con `name`, `slug`, `image_url` y `price_cents`.
+
+El diseño aparece solo en todos los productos.
+
+### Agregar otro producto (por ejemplo, bolsas)
+
+1. Inserta una fila en `products`. Deja `price_cents` vacío para usar el precio de cada diseño, o pon uno fijo.
+2. Agrega sus colores en `product_colors` y al menos una talla en `product_sizes` (si es una sola, la tienda no la pregunta).
+3. Agrega las dos capas de su foto en `public/` y regístralas en `src/components/ProductMockup.tsx` con el mismo `slug`.
+
+Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de cada pieza: es lo que necesitas para imprimir.
 
 ## Producción
 
@@ -86,6 +108,7 @@ Un admin puede crear y editar categorías, productos, variantes, imágenes y ped
 2. Secretos y funciones:
    ```sh
    npx supabase secrets set STRIPE_SECRET_KEY=sk_live_... SITE_URL=https://tu-dominio.com
+   npx supabase secrets set RESEND_API_KEY=re_... SELLER_EMAIL=tu@correo.com
    npx supabase functions deploy create-checkout-session
    npx supabase functions deploy get-order
    npx supabase functions deploy stripe-webhook --no-verify-jwt
@@ -102,6 +125,15 @@ Un admin puede crear y editar categorías, productos, variantes, imágenes y ped
 
 ## Pendientes conocidos
 
-- El stock se valida al iniciar el pago y se descuenta al confirmarse; dos compras simultáneas de la última pieza pueden sobrevender (el stock no baja de 0). Para piezas únicas conviene reservar stock al crear la sesión.
+- No se lleva inventario de camisetas ni tazas lisas: si se acaba un color o talla, desactívalo (`is_active = false`).
+- La vista previa usa fotos de archivo, no los productos que se venden. Para usar las propias, reemplaza las dos capas de `public/camiseta/` y `public/taza/`:
+  `*-forma.webp` (silueta) y `camiseta-tela.webp` / `taza-luz.webp` (luces y sombras, con transparencia).
 - No hay panel de administración todavía: se administra desde Supabase Studio.
-- Faltan correos transaccionales propios (Stripe puede enviar recibos: Settings → Emails).
+- El comprador todavía no recibe correo de la tienda (Stripe puede enviar recibos: Settings → Emails).
+
+## Créditos
+
+- Foto de la camiseta: [Grey T-Shirt](https://www.shopify.com/stock-photos/photos/grey-t-shirt), de Shopify Partners en Burst, recortada y recoloreada.
+  [Licencia](https://www.shopify.com/stock-photos/licenses/shopify-some-rights-reserved): uso comercial y modificación permitidos; no se puede vender la foto en sí.
+- Foto de la taza: [White ceramic mug](https://unsplash.com/photos/JnymxncvrrY), de [@mamabirdphoto](https://unsplash.com/@mamabirdphoto) en Unsplash, recortada y recoloreada.
+  [Licencia](https://unsplash.com/license): uso comercial permitido; no se puede vender la foto sin modificarla de forma importante.

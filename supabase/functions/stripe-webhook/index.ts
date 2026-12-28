@@ -2,6 +2,7 @@
 // authenticity comes from the Stripe signature, checked below.
 import Stripe from "npm:stripe@^18";
 import { admin, requireEnv, stripe } from "../_shared/clients.ts";
+import { notifySale, type PaidOrder } from "../_shared/notify.ts";
 
 const WEBHOOK_SECRET = requireEnv("STRIPE_WEBHOOK_SECRET");
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
@@ -14,7 +15,7 @@ async function markPaid(session: Stripe.Checkout.Session) {
   const s = session as any;
   const shipping = s.collected_information?.shipping_details ?? s.shipping_details ?? null;
 
-  const { error } = await admin.rpc("mark_order_paid", {
+  const { data: justPaid, error } = await admin.rpc("mark_order_paid", {
     p_order_id: orderId,
     p_payment_intent: typeof session.payment_intent === "string"
       ? session.payment_intent
@@ -27,6 +28,19 @@ async function markPaid(session: Stripe.Checkout.Session) {
     p_total_cents: session.amount_total ?? null,
   });
   if (error) throw error;
+  // False when Stripe repeats an event for an order that was already paid: don't email again.
+  if (!justPaid) return;
+
+  const { data: order, error: orderError } = await admin
+    .from("orders")
+    .select(
+      "id, email, currency, subtotal_cents, shipping_cents, total_cents, shipping_address, " +
+        "order_items(product_name, design_name, color_name, size, unit_price_cents, quantity)",
+    )
+    .eq("id", orderId)
+    .single<PaidOrder>();
+  if (orderError) console.error(`Sale email for order ${orderId} failed`, orderError);
+  else await notifySale(order);
 }
 
 async function cancel(session: Stripe.Checkout.Session) {

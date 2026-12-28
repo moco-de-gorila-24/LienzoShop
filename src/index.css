@@ -1,10 +1,158 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Short desktop screens (e.g. a 1080x720 monitor): tighter spacing, and shirts sized by the window height. */
+@custom-variant bajo (@media (min-width: 48rem) and (max-height: 50rem));
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", ui-serif, Georgia, serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Gabarito", "Figtree", ui-sans-serif, system-ui, sans-serif;
+
+  /* Dark theme (default). The light values are below. */
+  --color-pagina: #08080a;
+  --color-surface: #16161b;
+  --color-fondo: #25252d;
+  --color-luz: #5d5d6b;
+  --color-pie: #121216;
+  --color-ink: #f6f5fa;
+  --color-on-ink: #08080a;
+  --color-muted: #aeacbc;
+  --color-line: #383842;
+  --color-acento: #ff6ba4;
+
+  /* Same in both themes */
+  --color-rosa: #d3105f;
+  --color-rosa-dark: #ab0a4b;
+  --color-sun: #ffb81c;
 }
 
-body {
-  @apply bg-stone-50 text-stone-900 antialiased;
+:root {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-pagina: #eeeef1;
+  --color-surface: #ffffff;
+  --color-fondo: #d2d2d9;
+  --color-luz: #e2e2e7;
+  --color-pie: #191536;
+  --color-ink: #191536;
+  --color-on-ink: #ffffff;
+  --color-muted: #5f5b78;
+  --color-line: #cfcdd9;
+  --color-acento: #d3105f;
+}
+
+@layer base {
+  body {
+    @apply bg-pagina text-ink antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-display font-extrabold tracking-tight text-balance;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center rounded-full bg-rosa px-7 py-3 text-center font-semibold text-white transition-colors hover:bg-rosa-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted;
+  }
+  .panel {
+    @apply rounded-3xl border border-line bg-surface p-6;
+  }
+  .mockup-size {
+    aspect-ratio: 900 / 990;
+  }
+  .mockup {
+    transition: opacity 400ms ease-out;
+    filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.28));
+  }
+  /* Backdrops for the shirt: a soft light behind it keeps dark shirts readable on the dark theme. */
+  .escenario {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, var(--color-luz), var(--color-fondo) 72%);
+  }
+  .mockup[data-cargando] {
+    opacity: 0;
+  }
+
+  /* Loading boxes. --paso (0, 1, 2…) staggers them; a product's box keeps shining until its photo is ready. */
+  .hueso {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--color-fondo);
+  }
+  .hueso::after,
+  .escenario:has(.mockup[data-cargando])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, var(--color-luz) 50%, transparent 80%);
+    opacity: 0.7;
+    transform: translateX(-100%);
+    animation: brillo 1.5s ease-in-out calc(var(--paso, 0) * 130ms) infinite;
+  }
+  /* Appears after a moment, so a fast load doesn't flash the placeholders. */
+  .esqueleto {
+    animation: aparecer 200ms ease-out 120ms backwards;
+  }
+  .aparece {
+    animation: subir 450ms ease-out calc(var(--paso, 0) * 80ms) backwards;
+  }
+
+  .escenario-ancho {
+    background: radial-gradient(circle at 50% 72%, var(--color-luz), var(--color-fondo) 60%);
+  }
+  @media (min-width: 48rem) {
+    .escenario-ancho {
+      background: radial-gradient(circle at 72% 48%, var(--color-luz), var(--color-fondo) 42%);
+    }
+  }
+  .text-link {
+    @apply font-medium underline decoration-2 underline-offset-4 hover:text-acento;
+  }
+}
+
+@keyframes brillo {
+  60%,
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ThemeToggle animates the new theme itself; turn off the browser's default cross-fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

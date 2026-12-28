@@ -1,43 +1,38 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Route, Routes } from "react-router";
 import "./index.css";
-import { AuthProvider } from "./context/AuthContext";
-import { CartProvider } from "./context/CartContext";
-import { Layout } from "./components/Layout";
-import { Home } from "./pages/Home";
-import { ProductPage } from "./pages/ProductPage";
-import { CartPage } from "./pages/CartPage";
-import { CheckoutSuccess } from "./pages/CheckoutSuccess";
-import { Login } from "./pages/Login";
-import { Account } from "./pages/Account";
 
-function NotFound() {
+const root = createRoot(document.getElementById("root")!);
+
+function SetupError() {
   return (
-    <p className="py-20 text-center">
-      Página no encontrada. <Link to="/" className="underline">Volver a la tienda</Link>
-    </p>
+    <div className="mx-auto max-w-xl px-4 py-20">
+      <h1 className="text-3xl">Falta configurar Supabase</h1>
+      <p className="mt-4 text-muted">
+        Crea el archivo <code className="rounded bg-line px-1">.env.local</code> en la raíz del proyecto
+        (copia <code className="rounded bg-line px-1">.env.example</code>) con estas variables:
+      </p>
+      <pre className="mt-4 overflow-x-auto rounded-lg bg-pie p-4 text-sm text-white">
+        {"VITE_SUPABASE_URL=http://127.0.0.1:54321\nVITE_SUPABASE_ANON_KEY=..."}
+      </pre>
+      <p className="mt-4 text-muted">
+        Los valores salen de <code className="rounded bg-line px-1">npx supabase status -o env</code> (necesita
+        Docker y <code className="rounded bg-line px-1">npx supabase start</code>). Después reinicia{" "}
+        <code className="rounded bg-line px-1">npm run dev</code>.
+      </p>
+    </div>
   );
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <AuthProvider>
-      <CartProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<Home />} />
-              <Route path="producto/:slug" element={<ProductPage />} />
-              <Route path="carrito" element={<CartPage />} />
-              <Route path="checkout/exito" element={<CheckoutSuccess />} />
-              <Route path="entrar" element={<Login />} />
-              <Route path="cuenta" element={<Account />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </CartProvider>
-    </AuthProvider>
-  </StrictMode>,
-);
+// The Supabase client fails at import time without its env vars, so check them before loading the app.
+if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
+  root.render(<SetupError />);
+} else {
+  import("./App").then(({ default: App }) =>
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    ),
+  );
+}

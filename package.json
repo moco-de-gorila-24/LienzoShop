@@ -11,7 +11,7 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env",
-    "stripe:listen": "stripe listen --forward-to http://127.0.0.1:54321/functions/v1/stripe-webhook"
+    "stripe:listen": "stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded --forward-to http://127.0.0.1:54321/functions/v1/stripe-webhook"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

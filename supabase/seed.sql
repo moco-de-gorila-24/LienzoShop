@@ -1,32 +1,35 @@
 -- Demo catalog for local development (runs on `supabase db reset`).
-insert into public.categories (id, name, slug, position) values
-  ('00000000-0000-0000-0000-0000000000c1', 'Lienzos', 'lienzos', 1),
-  ('00000000-0000-0000-0000-0000000000c2', 'Láminas', 'laminas', 2),
-  ('00000000-0000-0000-0000-0000000000c3', 'Accesorios', 'accesorios', 3);
+-- Design images point at /public/designs in the Vite app; real ones go in the "designs" bucket.
 
-insert into public.products (id, category_id, name, slug, description, images) values
-  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c1',
-   'Atardecer en la costa', 'atardecer-en-la-costa',
-   'Impresión en lienzo de algodón con bastidor de madera. Lista para colgar.',
-   array['https://picsum.photos/seed/lienzo-atardecer/900/900']),
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c1',
-   'Bosque en niebla', 'bosque-en-niebla',
-   'Lienzo con acabado mate y tintas de pigmento de larga duración.',
-   array['https://picsum.photos/seed/lienzo-bosque/900/900']),
-  ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000c2',
-   'Ciudad nocturna', 'ciudad-nocturna',
-   'Lámina en papel de algodón de 300 g.',
-   array['https://picsum.photos/seed/lamina-ciudad/900/900']),
-  ('00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000c3',
-   'Kit de montaje', 'kit-de-montaje',
-   'Ganchos, nivel y taquetes para colgar tus cuadros.',
-   array['https://picsum.photos/seed/kit-montaje/900/900']);
+insert into public.product_colors (product, name, hex, position) values
+  ('camiseta', 'Blanco', '#f5f5f4', 1),
+  ('camiseta', 'Negro', '#1c1917', 2),
+  ('camiseta', 'Gris jaspe', '#a8a29e', 3),
+  ('camiseta', 'Azul marino', '#1e3a5f', 4),
+  ('camiseta', 'Arena', '#e7d8bd', 5),
+  ('taza', 'Blanco', '#f5f5f4', 1),
+  ('taza', 'Negro', '#1c1917', 2),
+  ('taza', 'Azul marino', '#1e3a5f', 3),
+  ('taza', 'Rojo', '#b91c1c', 4);
 
-insert into public.product_variants (product_id, name, sku, price_cents, compare_at_cents, stock, position) values
-  ('00000000-0000-0000-0000-0000000000a1', '30 × 40 cm', 'ATA-3040', 64900, null, 12, 1),
-  ('00000000-0000-0000-0000-0000000000a1', '50 × 70 cm', 'ATA-5070', 99900, 119900, 6, 2),
-  ('00000000-0000-0000-0000-0000000000a2', '30 × 40 cm', 'BOS-3040', 64900, null, 8, 1),
-  ('00000000-0000-0000-0000-0000000000a2', '60 × 90 cm', 'BOS-6090', 139900, null, 0, 2),
-  ('00000000-0000-0000-0000-0000000000a3', 'A4', 'CIU-A4', 24900, null, 30, 1),
-  ('00000000-0000-0000-0000-0000000000a3', 'A3', 'CIU-A3', 34900, null, 20, 2),
-  ('00000000-0000-0000-0000-0000000000a4', 'Único', 'KIT-001', 14900, null, 50, 1);
+insert into public.product_sizes (product, code, extra_cents, position) values
+  ('camiseta', 'CH', 0, 1),
+  ('camiseta', 'M', 0, 2),
+  ('camiseta', 'G', 0, 3),
+  ('camiseta', 'XG', 0, 4),
+  ('camiseta', 'XXG', 3000, 5),
+  ('taza', '15 oz', 0, 1);
+
+insert into public.designs (name, slug, description, image_url, price_cents, position) values
+  ('Sol de mediodía', 'sol-de-mediodia', 'Un sol radiante en tonos cálidos.', '/designs/sol.svg', 34900, 1),
+  ('Montañas', 'montanas', 'Cordillera minimalista al atardecer.', '/designs/montanas.svg', 34900, 2),
+  ('Ola', 'ola', 'La gran ola, en líneas simples.', '/designs/ola.svg', 37900, 3),
+  ('Cactus', 'cactus', 'Un nopal con mucha actitud.', '/designs/cactus.svg', 32900, 4),
+  ('Ajolote', 'ajolote', 'Un ajolote rosa que siempre está de buenas.', '/designs/ajolote.svg', 37900, 5),
+  ('Gato nocturno', 'gato-nocturno', 'Mirada curiosa bajo la luna llena.', '/designs/gato.svg', 34900, 6),
+  ('Aguacate', 'aguacate', 'En su punto y con buen corazón.', '/designs/aguacate.svg', 32900, 7),
+  ('Taco feliz', 'taco-feliz', 'Con todo, y con una sonrisa.', '/designs/taco.svg', 34900, 8),
+  ('Café de la mañana', 'cafe-de-la-manana', 'Primero el café, luego lo demás.', '/designs/cafe.svg', 32900, 9),
+  ('Luna sobre el mar', 'luna-sobre-el-mar', 'Una noche tranquila frente al agua.', '/designs/luna.svg', 37900, 10),
+  ('Calavera', 'calavera', 'Calaverita de azúcar con flores.', '/designs/calavera.svg', 37900, 11),
+  ('Planeta', 'planeta', 'Un planeta con anillos y estrellas.', '/designs/planeta.svg', 34900, 12);

@@ -1,48 +1,114 @@
-import { useSearchParams } from "react-router";
-import { fetchCategories, fetchProducts } from "../lib/api";
+import { useState, type CSSProperties } from "react";
+import { Link, useSearchParams } from "react-router";
+import { fetchDesigns } from "../lib/api";
+import { designUrl, formatMoney, priceOf } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
-import { ProductCard } from "../components/ProductCard";
-import { ErrorMessage, Loading } from "../components/Status";
+import { useProducts } from "../lib/useProducts";
+import { ColorPicker } from "../components/ColorPicker";
+import { ProductMockup } from "../components/ProductMockup";
+import { CatalogSkeleton } from "../components/Skeleton";
+import { ErrorMessage } from "../components/Status";
 
 export function Home() {
-  const [params, setParams] = useSearchParams();
-  const category = params.get("categoria") ?? undefined;
-  const categories = useAsync(fetchCategories, []);
-  const products = useAsync(() => fetchProducts(category), [category]);
+  const [params] = useSearchParams();
+  const designs = useAsync(fetchDesigns, []);
+  const products = useProducts();
+  const [colorId, setColorId] = useState<string | null>(null);
+  const [designId, setDesignId] = useState<string | null>(null);
 
-  const chip = (active: boolean) =>
-    `rounded-full border px-4 py-1.5 text-sm transition ${
-      active ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 hover:border-stone-900"
-    }`;
+  const current = products.data?.find((o) => o.product.slug === params.get("producto")) ?? products.data?.[0];
+  const product = current?.product;
+  const colors = current?.colors ?? [];
+  const color = colors.find((c) => c.id === colorId) ?? colors[0];
+  // The catalog always shows the base color; only the large preview below follows the picker.
+  const catalogHex = colors[0]?.hex ?? "#f5f5f4";
+  const design = designs.data?.find((d) => d.id === designId) ?? designs.data?.[0];
+  const error = designs.error ?? products.error;
 
   return (
     <>
-      <section className="mb-10">
-        <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">Arte para tus paredes</h1>
-        <p className="mt-3 max-w-xl text-stone-600">
-          Lienzos y láminas impresos con tintas de museo. Envío a todo México.
+      <div className="mb-8 bajo:mb-5">
+        <h1 className="text-4xl leading-none sm:text-5xl bajo:text-4xl">Elige tu diseño</h1>
+        <p className={`mt-3 max-w-xl text-lg text-muted bajo:mt-2 ${product ? "" : "invisible"}`}>
+          Lo imprimimos para ti en {product?.material ?? "algodón 100%"} y te lo enviamos a todo México.
         </p>
-      </section>
+      </div>
 
-      <div className="mb-8 flex flex-wrap gap-2">
-        <button className={chip(!category)} onClick={() => setParams({})}>
-          Todo
-        </button>
-        {categories.data?.map((c) => (
-          <button key={c.id} className={chip(category === c.slug)} onClick={() => setParams({ categoria: c.slug })}>
-            {c.name}
-          </button>
+      {(designs.loading || products.loading) && <CatalogSkeleton />}
+      {error && <ErrorMessage error={error} />}
+      {designs.data?.length === 0 && <p className="py-20 text-center text-muted">Pronto habrá diseños aquí.</p>}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
+        {product && designs.data?.map((d, i) => (
+          <Link
+            key={`${product.slug}-${d.id}`}
+            to={designUrl(d.slug, product.slug)}
+            className="aparece group block rounded-3xl"
+            style={{ "--paso": i % 4 } as CSSProperties}
+          >
+            <div className="escenario rounded-3xl p-4 sm:p-5 bajo:p-4">
+              <ProductMockup
+                product={product.slug}
+                colorHex={catalogHex}
+                imageUrl={d.image_url}
+                alt={`${product.name} ${d.name}`}
+                className="w-full transition-transform duration-300 group-hover:-translate-y-1.5"
+              />
+            </div>
+            <h3 className="mt-3 text-lg leading-snug font-semibold group-hover:text-acento">{d.name}</h3>
+            <p className="text-muted">{formatMoney(priceOf(product, d))}</p>
+          </Link>
         ))}
       </div>
 
-      {products.loading && <Loading />}
-      {products.error && <ErrorMessage error={products.error} />}
-      {products.data && products.data.length === 0 && (
-        <p className="py-20 text-center text-stone-500">No hay productos en esta categoría todavía.</p>
+      {/* Full-bleed band. cqw is the width of Layout, which, unlike vw, leaves out the scrollbar. */}
+      {product && design && (
+        <section className="mt-16 -mb-20 bajo:mt-10 bajo:-mb-16 mx-[calc(50%-50cqw)] escenario-ancho">
+          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-10 lg:px-8 md:grid-cols-2 md:py-14 bajo:py-6">
+            <div>
+              <h2 className="text-4xl leading-none sm:text-5xl">Tu {product.name.toLowerCase()}, tu diseño</h2>
+              <p className="mt-5 max-w-md text-lg">
+                Combina diseños y colores, y mira en grande cómo queda.
+              </p>
+  
+              {designs.data && designs.data.length > 1 && (
+                <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Probar un diseño">
+                  {designs.data.slice(0, 5).map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      title={d.name}
+                      aria-label={d.name}
+                      aria-pressed={d.id === design.id}
+                      onClick={() => setDesignId(d.id)}
+                      className={`h-16 w-16 rounded-2xl border-3 bg-white p-2 transition-colors ${
+                        d.id === design.id ? "border-rosa" : "border-transparent hover:border-rosa/50"
+                      }`}
+                    >
+                      <img src={d.image_url} alt="" className="h-full w-full object-contain" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {colors.length > 0 && (
+                <div className="mt-4" role="group" aria-label={`Color de la ${product.name.toLowerCase()}`}>
+                  <ColorPicker colors={colors} selectedId={color?.id} onSelect={setColorId} />
+                </div>
+              )}
+              <Link to={designUrl(design.slug, product.slug, color?.id)} className="btn mt-7">
+                Personalizar “{design.name}”
+              </Link>
+            </div>
+            <ProductMockup
+              key={product.slug}
+              product={product.slug}
+              colorHex={color?.hex ?? catalogHex}
+              imageUrl={design.image_url}
+              alt={`${product.name} ${design.name}${color ? ` color ${color.name}` : ""}`}
+              className="mx-auto w-full max-w-[30rem] bajo:max-w-[min(30rem,calc((100dvh-8rem)*0.91))]"
+            />
+          </div>
+        </section>
       )}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-        {products.data?.map((p) => <ProductCard key={p.id} product={p} />)}
-      </div>
     </>
   );
 }
