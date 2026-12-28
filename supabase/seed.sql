@@ -19,4 +19,12 @@ insert into public.designs (name, slug, description, image_url, price_cents, pos
   ('Sol de mediodía', 'sol-de-mediodia', 'Un sol radiante en tonos cálidos.', '/designs/sol.svg', 34900, 1),
   ('Montañas', 'montanas', 'Cordillera minimalista al atardecer.', '/designs/montanas.svg', 34900, 2),
   ('Ola', 'ola', 'La gran ola, en líneas simples.', '/designs/ola.svg', 37900, 3),
-  ('Cactus', 'cactus', 'Un nopal con mucha actitud.', '/designs/cactus.svg', 32900, 4);
+  ('Cactus', 'cactus', 'Un nopal con mucha actitud.', '/designs/cactus.svg', 32900, 4),
+  ('Ajolote', 'ajolote', 'Un ajolote rosa que siempre está de buenas.', '/designs/ajolote.svg', 37900, 5),
+  ('Gato nocturno', 'gato-nocturno', 'Mirada curiosa bajo la luna llena.', '/designs/gato.svg', 34900, 6),
+  ('Aguacate', 'aguacate', 'En su punto y con buen corazón.', '/designs/aguacate.svg', 32900, 7),
+  ('Taco feliz', 'taco-feliz', 'Con todo, y con una sonrisa.', '/designs/taco.svg', 34900, 8),
+  ('Café de la mañana', 'cafe-de-la-manana', 'Primero el café, luego lo demás.', '/designs/cafe.svg', 32900, 9),
+  ('Luna sobre el mar', 'luna-sobre-el-mar', 'Una noche tranquila frente al agua.', '/designs/luna.svg', 37900, 10),
+  ('Calavera', 'calavera', 'Calaverita de azúcar con flores.', '/designs/calavera.svg', 37900, 11),
+  ('Planeta', 'planeta', 'Un planeta con anillos y estrellas.', '/designs/planeta.svg', 34900, 12);

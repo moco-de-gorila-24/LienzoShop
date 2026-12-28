@@ -35,7 +35,7 @@ src/                      React
   lib/api.ts              Consultas a Supabase y llamadas a Edge Functions
 supabase/
   migrations/             Esquema (designs, shirt_colors, shirt_sizes, orders), RLS, bucket "designs"
-  seed.sql                4 diseños, 5 colores y 5 tallas de prueba
+  seed.sql                12 diseños, 5 colores y 5 tallas de prueba
 public/designs/           SVG de los diseños de prueba
   functions/              create-checkout-session, stripe-webhook, get-order
 ```
