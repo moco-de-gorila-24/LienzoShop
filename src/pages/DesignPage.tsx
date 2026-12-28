@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { fetchDesign, fetchProducts } from "../lib/api";
+import { fetchDesign } from "../lib/api";
 import { formatMoney, priceOf } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
+import { useProducts } from "../lib/useProducts";
 import { useCart } from "../context/CartContext";
 import { ColorPicker } from "../components/ColorPicker";
 import { ProductMockup } from "../components/ProductMockup";
@@ -13,7 +14,7 @@ export function DesignPage() {
   const { slug = "" } = useParams();
   const [params] = useSearchParams();
   const design = useAsync(() => fetchDesign(slug), [slug]);
-  const options = useAsync(fetchProducts, []);
+  const options = useProducts();
   const { add } = useCart();
 
   const [colorId, setColorId] = useState<string | null>(params.get("color"));
@@ -65,7 +66,7 @@ export function DesignPage() {
 
   return (
     <div className="aparece grid items-start gap-8 md:grid-cols-2 lg:gap-14">
-      <div className="escenario rounded-3xl p-6 sm:p-10 md:sticky md:top-24 bajo:top-20 bajo:p-6">
+      <div className="escenario rounded-3xl p-6 sm:p-10 md:sticky md:top-20 lg:top-6 bajo:p-6">
         {color && <ProductMockup product={product.slug} colorHex={color.hex} imageUrl={d.image_url} alt={`${product.name} ${d.name} color ${color.name}`} className="mx-auto w-full bajo:max-w-[calc((100dvh-10rem)*0.91)]" />}
       </div>
 

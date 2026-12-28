@@ -31,6 +31,7 @@ Los montos se guardan en centavos (MXN).
 src/                      React
   pages/                  Home (diseños), DesignPage (personalizador), CartPage, CheckoutSuccess, Login, Account
   components/ProductMockup  Vista previa: foto del producto teñida del color elegido + diseño
+  components/Navigation   Toda la navegación: barra lateral en PC, barra inferior en teléfono
   context/                Carrito (localStorage) y sesión
   lib/api.ts              Consultas a Supabase y llamadas a Edge Functions
 supabase/

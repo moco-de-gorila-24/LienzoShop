@@ -1,8 +1,9 @@
 import { useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
-import { fetchDesigns, fetchProducts } from "../lib/api";
+import { fetchDesigns } from "../lib/api";
 import { designUrl, formatMoney, priceOf } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
+import { useProducts } from "../lib/useProducts";
 import { ColorPicker } from "../components/ColorPicker";
 import { ProductMockup } from "../components/ProductMockup";
 import { CatalogSkeleton } from "../components/Skeleton";
@@ -11,7 +12,7 @@ import { ErrorMessage } from "../components/Status";
 export function Home() {
   const [params] = useSearchParams();
   const designs = useAsync(fetchDesigns, []);
-  const products = useAsync(fetchProducts, []);
+  const products = useProducts();
   const [colorId, setColorId] = useState<string | null>(null);
   const [designId, setDesignId] = useState<string | null>(null);
 
@@ -26,28 +27,11 @@ export function Home() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 bajo:mb-5">
-        <div>
-          <h1 className="text-4xl leading-none sm:text-5xl bajo:text-4xl">Elige tu diseño</h1>
-          <p className={`mt-3 max-w-xl text-lg text-muted bajo:mt-2 ${product ? "" : "invisible"}`}>
-            Lo imprimimos para ti en {product?.material ?? "algodón 100%"} y te lo enviamos a todo México.
-          </p>
-        </div>
-        {/* Keeps its height while loading, so the catalog doesn't jump */}
-        <nav aria-label="Productos" className="flex min-h-12 gap-1 rounded-full bg-fondo p-1">
-          {products.data?.map(({ product: p }) => (
-            <Link
-              key={p.slug}
-              to={`/?producto=${p.slug}`}
-              aria-current={p.slug === product?.slug ? "page" : undefined}
-              className={`flex min-h-10 items-center rounded-full px-5 font-semibold transition-colors ${
-                p.slug === product?.slug ? "bg-ink text-on-ink" : "hover:text-acento"
-              }`}
-            >
-              {p.plural}
-            </Link>
-          ))}
-        </nav>
+      <div className="mb-8 bajo:mb-5">
+        <h1 className="text-4xl leading-none sm:text-5xl bajo:text-4xl">Elige tu diseño</h1>
+        <p className={`mt-3 max-w-xl text-lg text-muted bajo:mt-2 ${product ? "" : "invisible"}`}>
+          Lo imprimimos para ti en {product?.material ?? "algodón 100%"} y te lo enviamos a todo México.
+        </p>
       </div>
 
       {(designs.loading || products.loading) && <CatalogSkeleton />}
@@ -79,7 +63,7 @@ export function Home() {
       {/* Full-bleed band. cqw is the width of Layout, which, unlike vw, leaves out the scrollbar. */}
       {product && design && (
         <section className="mt-16 -mb-20 bajo:mt-10 bajo:-mb-16 mx-[calc(50%-50cqw)] escenario-ancho">
-          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-10 md:grid-cols-2 md:py-14 bajo:py-6">
+          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-10 lg:px-8 md:grid-cols-2 md:py-14 bajo:py-6">
             <div>
               <h2 className="text-4xl leading-none sm:text-5xl">Tu {product.name.toLowerCase()}, tu diseño</h2>
               <p className="mt-5 max-w-md text-lg">

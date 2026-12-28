@@ -36,7 +36,7 @@ export function CartPage() {
   }
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
+    <div className="grid gap-10 lg:grid-cols-[1fr_300px]">
       <section>
         <h1 className="mb-6 text-4xl">Carrito</h1>
         <ul className="divide-y divide-line border-y border-line">
@@ -93,7 +93,7 @@ export function CartPage() {
         </ul>
       </section>
 
-      <aside className="panel h-fit lg:sticky lg:top-24">
+      <aside className="panel h-fit lg:sticky lg:top-6">
         <h2 className="text-2xl">Resumen</h2>
         <dl className="mt-4 space-y-2">
           <div className="flex justify-between">
