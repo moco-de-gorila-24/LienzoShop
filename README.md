@@ -76,7 +76,8 @@ public/designs/           SVG de los diseños de prueba
 ### Cuentas
 
 Los clientes entran con correo y contraseña (mínimo 8 caracteres, con letras y números), y la cuenta se crea sin confirmar el correo.
-Todavía no hay "olvidé mi contraseña": necesita enviar correos. Mientras tanto, se cambia desde Supabase.
+Si olvidan la contraseña, en `/recuperar` piden un enlace por correo para poner otra. Es el único correo que envía el inicio de sesión.
+En local no sale a internet: llega a Mailpit, http://127.0.0.1:54324
 
 Las tarjetas las guarda Stripe, ligadas a `profiles.stripe_customer_id`: aquí nunca se escriben ni se almacenan.
 La dirección principal se copia a Stripe al pagar, para que aparezca ya escrita.
@@ -129,6 +130,8 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    Guarda su `whsec_...` con `npx supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...`.
 4. En Supabase → Authentication → URL Configuration, pon tu dominio como *Site URL*.
    En Authentication → Sign In / Providers → Email, desactiva *Confirm email* y pide contraseñas de 8 caracteres con letras y números.
+   Para recuperar contraseñas: agrega `https://tu-dominio.com/nueva-contrasena` a *Redirect URLs*, configura un SMTP propio en Authentication → Emails
+   y pega ahí `supabase/templates/recuperar.html` en *Reset password*.
 5. Para OXXO u otros métodos, actívalos en Stripe → Settings → Payment methods (Checkout los muestra solo).
 6. Despliega el frontend (Vercel, Netlify, Cloudflare Pages) con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
    Configura el *fallback* de SPA para que todas las rutas sirvan `index.html`.

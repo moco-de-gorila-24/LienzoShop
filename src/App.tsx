@@ -6,7 +6,9 @@ import { Home } from "./pages/Home";
 import { DesignPage } from "./pages/DesignPage";
 import { CartPage } from "./pages/CartPage";
 import { CheckoutSuccess } from "./pages/CheckoutSuccess";
+import { ForgotPassword } from "./pages/ForgotPassword";
 import { Login } from "./pages/Login";
+import { NewPassword } from "./pages/NewPassword";
 import { Account } from "./pages/Account";
 import { Addresses } from "./pages/account/Addresses";
 import { Cards } from "./pages/account/Cards";
@@ -33,6 +35,8 @@ export default function App() {
               <Route path="carrito" element={<CartPage />} />
               <Route path="checkout/exito" element={<CheckoutSuccess />} />
               <Route path="entrar" element={<Login />} />
+              <Route path="recuperar" element={<ForgotPassword />} />
+              <Route path="nueva-contrasena" element={<NewPassword />} />
               <Route path="cuenta" element={<Account />}>
                 <Route index element={<Orders />} />
                 <Route path="datos" element={<PersonalData />} />
