@@ -1,6 +1,7 @@
 // Creates a pending order from the cart and returns a Stripe Checkout URL. Only for signed-in customers.
 // Prices always come from the database, never from the browser.
 import { admin, corsHeaders, json, requireEnv, stripe } from "../_shared/clients.ts";
+import { getStripeCustomer, getUser, syncDefaultAddress } from "../_shared/customer.ts";
 import { sizeLabel } from "../_shared/format.ts";
 
 // The color belongs to a product (shirt, mug…), so it also says which product this is.
@@ -32,15 +33,6 @@ function parseCart(body: unknown): CartLine[] | null {
     merged.set(key, { designId, colorId, size, quantity: Math.min(prev + quantity!, MAX_QTY_PER_LINE) });
   }
   return [...merged.values()];
-}
-
-async function getUser(req: Request) {
-  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return null;
-  const { data, error } = await admin.auth.getUser(token); // a 4xx for the anon key or an expired session
-  // If Auth itself is down, the customer isn't signed out: report a server error instead.
-  if (error && !(error.status && error.status < 500)) throw error;
-  return data.user ?? null;
 }
 
 // Stripe shows product images by URL; only send ones it can actually reach.
@@ -96,6 +88,10 @@ Deno.serve(async (req) => {
     const subtotal = lines.reduce((sum, l) => sum + l.unit * l.quantity, 0);
     const shipping = subtotal >= FREE_SHIPPING_OVER_CENTS ? 0 : SHIPPING_CENTS;
 
+    const customer = await getStripeCustomer(user);
+    // Only a convenience: without it the customer types the address on Stripe's page.
+    await syncDefaultAddress(user, customer).catch((err) => console.error("Address not sent to Stripe", err));
+
     const { data: order, error: orderError } = await admin
       .from("orders")
       .insert({
@@ -132,7 +128,13 @@ Deno.serve(async (req) => {
       client_reference_id: order.id,
       metadata: { order_id: order.id },
       payment_intent_data: { metadata: { order_id: order.id } },
-      customer_email: user.email,
+      customer,
+      customer_update: { shipping: "auto" },
+      // Offers the saved cards, and a checkbox to save a new one.
+      saved_payment_method_options: {
+        payment_method_save: "enabled",
+        allow_redisplay_filters: ["always", "limited", "unspecified"],
+      },
       line_items: lines.map((l) => ({
         quantity: l.quantity,
         price_data: {
