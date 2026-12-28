@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 
 type Theme = "dark" | "light";
 
@@ -12,7 +13,7 @@ export function ThemeToggle() {
   const next: Theme = theme === "dark" ? "light" : "dark";
   const label = next === "light" ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
 
-  const toggle = () => {
+  const apply = () => {
     document.documentElement.dataset.theme = next;
     try {
       localStorage.setItem(STORAGE_KEY, next);
@@ -20,6 +21,32 @@ export function ThemeToggle() {
       // Storage can be blocked; the theme still applies to this visit.
     }
     setTheme(next);
+  };
+
+  /** Reveals the new theme in a circle that grows from the button. */
+  const toggle = (e: MouseEvent<HTMLButtonElement>) => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || reducedMotion) {
+      apply();
+      return;
+    }
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+    // flushSync: the browser captures the page right after this callback, so React must have rendered by then.
+    const transition = document.startViewTransition(() => flushSync(apply));
+    transition.ready
+      .then(() =>
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 550, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
+        ),
+      )
+      .catch(() => {
+        // Skipped (e.g. a second quick click): the theme is already applied.
+      });
   };
 
   return (
