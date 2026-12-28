@@ -17,7 +17,7 @@ Navegador (React)
   └─ redirige a Stripe ─► paga ─► vuelve a /checkout/exito
                                    └─ get-order (consulta por session_id)
 Stripe ──► Edge Function stripe-webhook (firma verificada)
-              ├─ checkout.session.completed / async_payment_succeeded → "paid"
+              ├─ checkout.session.completed / async_payment_succeeded → "paid" + correo al vendedor (Resend)
               ├─ checkout.session.expired / async_payment_failed → "cancelled"
               └─ charge.refunded → "refunded"
 ```
@@ -62,6 +62,7 @@ public/designs/           SVG de los diseños de prueba
    npm run stripe:listen     # imprime whsec_...
    ```
 5. **Variables de las funciones:** copia `supabase/functions/.env.example` a `supabase/functions/.env` y llena `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET`.
+   Para recibir un correo por cada venta, llena también `RESEND_API_KEY` y `SELLER_EMAIL` (el correo de tu cuenta de [Resend](https://resend.com)).
 6. **Funciones y frontend** (dos terminales más):
    ```sh
    npm run functions:serve
@@ -98,6 +99,7 @@ Los pedidos pagados guardan la URL del arte, el color y la talla de cada camiset
 2. Secretos y funciones:
    ```sh
    npx supabase secrets set STRIPE_SECRET_KEY=sk_live_... SITE_URL=https://tu-dominio.com
+   npx supabase secrets set RESEND_API_KEY=re_... SELLER_EMAIL=tu@correo.com
    npx supabase functions deploy create-checkout-session
    npx supabase functions deploy get-order
    npx supabase functions deploy stripe-webhook --no-verify-jwt
@@ -118,7 +120,7 @@ Los pedidos pagados guardan la URL del arte, el color y la talla de cada camiset
 - La vista previa usa una foto de archivo, no la camiseta que se vende. Para usar la propia, reemplaza las dos capas de `public/camiseta/`:
   `camiseta-forma.webp` (silueta) y `camiseta-tela.webp` (luces y sombras de la tela, con transparencia).
 - No hay panel de administración todavía: se administra desde Supabase Studio.
-- Faltan correos transaccionales propios (Stripe puede enviar recibos: Settings → Emails).
+- El comprador todavía no recibe correo de la tienda (Stripe puede enviar recibos: Settings → Emails).
 
 ## Créditos
 
