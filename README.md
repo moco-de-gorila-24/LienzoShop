@@ -10,7 +10,8 @@ Precio = precio del producto (taza: $199) o, si no tiene uno propio, el del dise
 ```
 Navegador (React)
   ├─ lee productos, diseños, colores, tallas ► Supabase (RLS: solo lo activo)
-  ├─ "Pagar" ──► Edge Function create-checkout-session
+  ├─ "Pagar" (pide entrar a la cuenta) ──► Edge Function create-checkout-session
+  │                 ├─ exige sesión iniciada (si no, 401)
   │                 ├─ valida producto, diseño, color, talla y precio en la BD
   │                 ├─ crea pedido "pending" + partidas (copia de lo que hay que imprimir)
   │                 └─ crea Checkout Session ──► Stripe

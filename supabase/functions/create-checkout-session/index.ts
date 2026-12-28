@@ -1,4 +1,4 @@
-// Creates a pending order from the cart and returns a Stripe Checkout URL.
+// Creates a pending order from the cart and returns a Stripe Checkout URL. Only for signed-in customers.
 // Prices always come from the database, never from the browser.
 import { admin, corsHeaders, json, requireEnv, stripe } from "../_shared/clients.ts";
 import { sizeLabel } from "../_shared/format.ts";
@@ -37,7 +37,9 @@ function parseCart(body: unknown): CartLine[] | null {
 async function getUser(req: Request) {
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return null;
-  const { data } = await admin.auth.getUser(token); // fails for the anon key → guest checkout
+  const { data, error } = await admin.auth.getUser(token); // a 4xx for the anon key or an expired session
+  // If Auth itself is down, the customer isn't signed out: report a server error instead.
+  if (error && !(error.status && error.status < 500)) throw error;
   return data.user ?? null;
 }
 
@@ -56,6 +58,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
+    const user = await getUser(req);
+    if (!user) return json({ error: "Entra a tu cuenta para pagar." }, 401);
+
     const cart = parseCart(await req.json().catch(() => null));
     if (!cart) return json({ error: "Carrito inválido" }, 400);
 
@@ -90,13 +95,12 @@ Deno.serve(async (req) => {
 
     const subtotal = lines.reduce((sum, l) => sum + l.unit * l.quantity, 0);
     const shipping = subtotal >= FREE_SHIPPING_OVER_CENTS ? 0 : SHIPPING_CENTS;
-    const user = await getUser(req);
 
     const { data: order, error: orderError } = await admin
       .from("orders")
       .insert({
-        user_id: user?.id ?? null,
-        email: user?.email ?? null,
+        user_id: user.id,
+        email: user.email ?? null,
         currency: CURRENCY,
         subtotal_cents: subtotal,
         shipping_cents: shipping,
@@ -128,7 +132,7 @@ Deno.serve(async (req) => {
       client_reference_id: order.id,
       metadata: { order_id: order.id },
       payment_intent_data: { metadata: { order_id: order.id } },
-      customer_email: user?.email ?? undefined,
+      customer_email: user.email,
       line_items: lines.map((l) => ({
         quantity: l.quantity,
         price_data: {
