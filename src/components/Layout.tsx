@@ -11,9 +11,9 @@ export function Layout() {
   const { session } = useAuth();
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip">
+    <div className="@container flex min-h-screen flex-col overflow-x-clip">
       <header className="sticky top-0 z-10 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 bajo:py-2">
           <Link to="/" className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">
             LienzoShop
           </Link>
@@ -40,12 +40,12 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 bajo:py-6">
         <Outlet />
       </main>
 
       <footer className="mt-10 bg-pie text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6 px-4 py-10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6 px-4 py-10 bajo:py-6">
           <div>
             <p className="font-display text-2xl font-extrabold">LienzoShop</p>
             <p className="mt-1 text-white/75">Camisetas impresas bajo pedido.</p>

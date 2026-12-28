@@ -60,17 +60,17 @@ export function DesignPage() {
 
   return (
     <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-14">
-      <div className="escenario rounded-3xl p-6 sm:p-10 md:sticky md:top-24">
-        {color && <TeeMockup colorHex={color.hex} imageUrl={d.image_url} alt={`Camiseta ${d.name} color ${color.name}`} className="w-full" />}
+      <div className="escenario rounded-3xl p-6 sm:p-10 md:sticky md:top-24 bajo:top-20 bajo:p-6">
+        {color && <TeeMockup colorHex={color.hex} imageUrl={d.image_url} alt={`Camiseta ${d.name} color ${color.name}`} className="mx-auto w-full bajo:max-w-[calc((100dvh-10rem)*0.91)]" />}
       </div>
 
       <div>
         <Link to="/" className="text-link text-sm">← Diseños</Link>
-        <h1 className="mt-4 text-4xl leading-none sm:text-5xl">{d.name}</h1>
-        <p className="mt-4 text-2xl font-semibold">{formatMoney(unitPrice)}</p>
+        <h1 className="mt-4 text-4xl leading-none sm:text-5xl bajo:mt-3 bajo:text-4xl">{d.name}</h1>
+        <p className="mt-4 text-2xl font-semibold bajo:mt-2">{formatMoney(unitPrice)}</p>
         {d.description && <p className="mt-3 text-lg text-muted">{d.description}</p>}
 
-        <fieldset className="mt-8">
+        <fieldset className="mt-8 bajo:mt-5">
           <legend className="mb-3 font-semibold">
             Color: <span className="font-normal text-muted">{color?.name}</span>
           </legend>
@@ -84,7 +84,7 @@ export function DesignPage() {
           />
         </fieldset>
 
-        <fieldset className="mt-8">
+        <fieldset className="mt-8 bajo:mt-5">
           <legend className="mb-3 font-semibold">Talla</legend>
           <div className="flex flex-wrap gap-2">
             {sizes.map((s) => (
@@ -106,7 +106,7 @@ export function DesignPage() {
           </div>
         </fieldset>
 
-        <div className="mt-8 flex items-center gap-3">
+        <div className="mt-8 flex items-center gap-3 bajo:mt-6">
           <label className="sr-only" htmlFor="qty">Cantidad</label>
           <input
             id="qty"

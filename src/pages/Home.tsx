@@ -21,8 +21,8 @@ export function Home() {
 
   return (
     <>
-      <h1 className="text-4xl leading-none sm:text-5xl">Elige tu diseño</h1>
-      <p className="mt-3 mb-8 max-w-xl text-lg text-muted">
+      <h1 className="text-4xl leading-none sm:text-5xl bajo:text-4xl">Elige tu diseño</h1>
+      <p className="mt-3 mb-8 max-w-xl bajo:mt-2 bajo:mb-5 text-lg text-muted">
         Lo imprimimos para ti en algodón 100% y te lo enviamos a todo México.
       </p>
       {designs.loading && <Loading />}
@@ -31,7 +31,7 @@ export function Home() {
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
         {designs.data?.map((d) => (
           <Link key={d.id} to={`/diseno/${d.slug}`} className="group block rounded-3xl">
-            <div className="escenario rounded-3xl p-4 sm:p-5">
+            <div className="escenario rounded-3xl p-4 sm:p-5 bajo:p-4">
               <TeeMockup
                 colorHex={catalogHex}
                 imageUrl={d.image_url}
@@ -45,10 +45,10 @@ export function Home() {
         ))}
       </div>
 
-      {/* Full-bleed band; Layout clips the horizontal overflow. */}
+      {/* Full-bleed band. cqw is the width of Layout, which, unlike vw, leaves out the scrollbar. */}
       {design && (
-        <section className="mt-16 -mb-20 mx-[calc(50%-50vw)] escenario-ancho">
-          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-10 md:grid-cols-2 md:py-14">
+        <section className="mt-16 -mb-20 bajo:mt-10 bajo:-mb-16 mx-[calc(50%-50cqw)] escenario-ancho">
+          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-10 md:grid-cols-2 md:py-14 bajo:py-6">
             <div>
               <h2 className="text-4xl leading-none sm:text-5xl">Tu camiseta, tu diseño</h2>
               <p className="mt-5 max-w-md text-lg">
@@ -87,7 +87,7 @@ export function Home() {
               colorHex={color?.hex ?? catalogHex}
               imageUrl={design.image_url}
               alt={`Camiseta ${design.name}${color ? ` color ${color.name}` : ""}`}
-              className="mx-auto w-full max-w-[30rem]"
+              className="mx-auto w-full max-w-[30rem] bajo:max-w-[min(30rem,calc((100dvh-8rem)*0.91))]"
             />
           </div>
         </section>
