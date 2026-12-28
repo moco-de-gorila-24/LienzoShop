@@ -30,7 +30,7 @@ Los montos se guardan en centavos (MXN).
 ```
 src/                      React
   pages/                  Home (diseños), DesignPage (personalizador), CartPage, CheckoutSuccess, Login, Account
-  components/TeeMockup    Vista previa SVG de la camiseta con color + diseño
+  components/TeeMockup    Vista previa: foto de la camiseta teñida del color elegido + diseño
   context/                Carrito (localStorage) y sesión
   lib/api.ts              Consultas a Supabase y llamadas a Edge Functions
 supabase/
@@ -115,6 +115,12 @@ Los pedidos pagados guardan la URL del arte, el color y la talla de cada camiset
 ## Pendientes conocidos
 
 - No se lleva inventario de camisetas lisas: si se acaba un color o talla, desactívalo (`is_active = false`).
-- La vista previa es una ilustración; para fotos reales de la camiseta habría que cambiar `TeeMockup` por imágenes por color.
+- La vista previa usa una foto de archivo, no la camiseta que se vende. Para usar la propia, reemplaza las dos capas de `public/camiseta/`:
+  `camiseta-forma.webp` (silueta) y `camiseta-tela.webp` (luces y sombras de la tela, con transparencia).
 - No hay panel de administración todavía: se administra desde Supabase Studio.
 - Faltan correos transaccionales propios (Stripe puede enviar recibos: Settings → Emails).
+
+## Créditos
+
+- Foto de la camiseta: [Grey T-Shirt](https://www.shopify.com/stock-photos/photos/grey-t-shirt), de Shopify Partners en Burst, recortada y recoloreada.
+  [Licencia](https://www.shopify.com/stock-photos/licenses/shopify-some-rights-reserved): uso comercial y modificación permitidos; no se puede vender la foto en sí.
