@@ -60,7 +60,7 @@ export function DesignPage() {
 
   return (
     <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-14">
-      <div className="rounded-3xl bg-fondo p-6 sm:p-10 md:sticky md:top-24">
+      <div className="escenario rounded-3xl p-6 sm:p-10 md:sticky md:top-24">
         {color && <TeeMockup colorHex={color.hex} imageUrl={d.image_url} alt={`Camiseta ${d.name} color ${color.name}`} className="w-full" />}
       </div>
 
@@ -96,7 +96,7 @@ export function DesignPage() {
                   touch();
                 }}
                 className={`min-h-12 min-w-14 rounded-2xl border-2 px-4 font-semibold transition-colors ${
-                  s.code === size ? "border-ink bg-ink text-white" : "border-line hover:border-ink"
+                  s.code === size ? "border-ink bg-ink text-on-ink" : "border-line bg-surface hover:border-ink"
                 }`}
               >
                 {s.code}
@@ -118,7 +118,7 @@ export function DesignPage() {
               setQuantity(Math.max(1, Math.min(Number(e.target.value) || 1, 20)));
               touch();
             }}
-            className="min-h-12 w-20 rounded-full border-2 border-line px-4"
+            className="min-h-12 w-20 rounded-full border-2 border-line bg-surface px-4"
           />
           <button
             onClick={handleAdd}
@@ -129,7 +129,7 @@ export function DesignPage() {
           </button>
         </div>
         {added && (
-          <p role="status" className="mt-4 rounded-2xl bg-green-50 p-4 text-green-900">
+          <p role="status" className="mt-4 rounded-2xl bg-green-50 p-4 text-green-900 dark:bg-green-950 dark:text-green-100">
             Agregada. <Link to="/carrito" className="text-link">Ver carrito</Link>
           </p>
         )}

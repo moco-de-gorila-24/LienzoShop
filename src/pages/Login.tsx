@@ -33,7 +33,7 @@ export function Login() {
         Te enviamos un enlace mágico a tu correo. No necesitas contraseña.
       </p>
       {status === "sent" ? (
-        <p className="mt-6 rounded-2xl bg-green-50 p-4 text-green-900">
+        <p className="mt-6 rounded-2xl bg-green-50 p-4 text-green-900 dark:bg-green-950 dark:text-green-100">
           Revisa tu correo <strong>{email}</strong> y abre el enlace para entrar.
         </p>
       ) : (
@@ -49,7 +49,7 @@ export function Login() {
               className="mt-2 min-h-12 w-full rounded-2xl border-2 border-line px-4"
             />
           </label>
-          {status === "error" && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {status === "error" && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
           <button
             disabled={status === "sending"}
             className="btn w-full"

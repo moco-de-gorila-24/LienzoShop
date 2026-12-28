@@ -1,0 +1,42 @@
+import { useState } from "react";
+
+type Theme = "dark" | "light";
+
+// index.html sets data-theme before the first paint (same storage key), so the page never flashes the wrong theme.
+const STORAGE_KEY = "lienzoshop.theme";
+
+export function ThemeToggle() {
+  const [theme, setTheme] = useState<Theme>(() =>
+    document.documentElement.dataset.theme === "light" ? "light" : "dark",
+  );
+  const next: Theme = theme === "dark" ? "light" : "dark";
+  const label = next === "light" ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
+
+  const toggle = () => {
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // Storage can be blocked; the theme still applies to this visit.
+    }
+    setTheme(next);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      title={label}
+      aria-label={label}
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line transition-colors hover:border-ink"
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {next === "light" ? (
+          <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4" />
+        ) : (
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+        )}
+      </svg>
+    </button>
+  );
+}

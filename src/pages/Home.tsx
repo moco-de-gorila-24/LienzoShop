@@ -31,7 +31,7 @@ export function Home() {
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
         {designs.data?.map((d) => (
           <Link key={d.id} to={`/diseno/${d.slug}`} className="group block rounded-3xl">
-            <div className="rounded-3xl bg-fondo p-4 sm:p-5">
+            <div className="escenario rounded-3xl p-4 sm:p-5">
               <TeeMockup
                 colorHex={catalogHex}
                 imageUrl={d.image_url}
@@ -39,7 +39,7 @@ export function Home() {
                 className="w-full transition-transform duration-300 group-hover:-translate-y-1.5"
               />
             </div>
-            <h3 className="mt-3 text-lg leading-snug font-semibold group-hover:text-rosa">{d.name}</h3>
+            <h3 className="mt-3 text-lg leading-snug font-semibold group-hover:text-acento">{d.name}</h3>
             <p className="text-muted">{formatMoney(d.price_cents)}</p>
           </Link>
         ))}
@@ -47,7 +47,7 @@ export function Home() {
 
       {/* Full-bleed band; Layout clips the horizontal overflow. */}
       {design && (
-        <section className="mt-16 -mb-20 mx-[calc(50%-50vw)] bg-fondo">
+        <section className="mt-16 -mb-20 mx-[calc(50%-50vw)] escenario-ancho">
           <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-10 md:grid-cols-2 md:py-14">
             <div>
               <h2 className="text-4xl leading-none sm:text-5xl">Tu camiseta, tu diseño</h2>
@@ -65,8 +65,8 @@ export function Home() {
                       aria-label={d.name}
                       aria-pressed={d.id === design.id}
                       onClick={() => setDesignId(d.id)}
-                      className={`h-16 w-16 rounded-2xl border-2 bg-white p-2 transition-colors ${
-                        d.id === design.id ? "border-ink" : "border-transparent hover:border-ink/40"
+                      className={`h-16 w-16 rounded-2xl border-3 bg-white p-2 transition-colors ${
+                        d.id === design.id ? "border-rosa" : "border-transparent hover:border-rosa/50"
                       }`}
                     >
                       <img src={d.image_url} alt="" className="h-full w-full object-contain" />

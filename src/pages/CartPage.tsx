@@ -42,13 +42,13 @@ export function CartPage() {
         <ul className="divide-y divide-line border-y border-line">
           {items.map((item) => (
             <li key={item.key} className="flex gap-4 py-5">
-              <Link to={`/diseno/${item.designSlug}`} className="w-24 shrink-0 self-start rounded-2xl bg-fondo p-2 sm:w-32 sm:p-3">
+              <Link to={`/diseno/${item.designSlug}`} className="w-24 shrink-0 self-start escenario rounded-2xl p-2 sm:w-32 sm:p-3">
                 <TeeMockup colorHex={item.colorHex} imageUrl={item.imageUrl} alt={`Camiseta ${item.designName}`} className="w-full" />
               </Link>
               <div className="flex flex-1 flex-col">
                 <div className="flex justify-between gap-4">
                   <div>
-                    <Link to={`/diseno/${item.designSlug}`} className="text-lg leading-snug font-semibold hover:text-rosa">
+                    <Link to={`/diseno/${item.designSlug}`} className="text-lg leading-snug font-semibold hover:text-acento">
                       Camiseta “{item.designName}”
                     </Link>
                     <p className="text-muted">
@@ -58,7 +58,7 @@ export function CartPage() {
                   <p className="font-semibold">{formatMoney(item.priceCents * item.quantity)}</p>
                 </div>
                 <div className="mt-auto flex items-center gap-4 pt-3 text-sm">
-                  <div className="flex items-center rounded-full border-2 border-line">
+                  <div className="flex items-center rounded-full border-2 border-line bg-surface">
                     <button
                       className="h-11 w-11 text-lg disabled:opacity-30"
                       onClick={() => setQuantity(item.key, item.quantity - 1)}
@@ -99,7 +99,7 @@ export function CartPage() {
             <dd>Se calcula al pagar</dd>
           </div>
         </dl>
-        {error && <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-100">{error}</p>}
         <button
           onClick={checkout}
           disabled={loading}

@@ -1,21 +1,50 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Gabarito", "Figtree", ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink: #191536;
-  --color-muted: #5f5b78;
-  --color-line: #e2e0ec;
-  --color-sun: #ffb81c;
+  /* Dark theme (default). The light values are below. */
+  --color-pagina: #08080a;
+  --color-surface: #16161b;
+  --color-fondo: #25252d;
+  --color-luz: #5d5d6b;
+  --color-pie: #121216;
+  --color-ink: #f6f5fa;
+  --color-on-ink: #08080a;
+  --color-muted: #aeacbc;
+  --color-line: #383842;
+  --color-acento: #ff6ba4;
+
+  /* Same in both themes */
   --color-rosa: #d3105f;
   --color-rosa-dark: #ab0a4b;
-  --color-fondo: #dcdce1;
+  --color-sun: #ffb81c;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-pagina: #eeeef1;
+  --color-surface: #ffffff;
+  --color-fondo: #d2d2d9;
+  --color-luz: #e2e2e7;
+  --color-pie: #191536;
+  --color-ink: #191536;
+  --color-on-ink: #ffffff;
+  --color-muted: #5f5b78;
+  --color-line: #cfcdd9;
+  --color-acento: #d3105f;
 }
 
 @layer base {
   body {
-    @apply bg-white text-ink antialiased;
+    @apply bg-pagina text-ink antialiased;
   }
   h1,
   h2 {
@@ -35,10 +64,22 @@
     @apply inline-flex min-h-12 items-center justify-center rounded-full bg-rosa px-7 py-3 text-center font-semibold text-white transition-colors hover:bg-rosa-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted;
   }
   .panel {
-    @apply rounded-3xl border border-line bg-white p-6;
+    @apply rounded-3xl border border-line bg-surface p-6;
+  }
+  /* Backdrops for the shirt: a soft light behind it keeps dark shirts readable on the dark theme. */
+  .escenario {
+    background: radial-gradient(circle at 50% 45%, var(--color-luz), var(--color-fondo) 72%);
+  }
+  .escenario-ancho {
+    background: radial-gradient(circle at 50% 72%, var(--color-luz), var(--color-fondo) 60%);
+  }
+  @media (min-width: 48rem) {
+    .escenario-ancho {
+      background: radial-gradient(circle at 72% 48%, var(--color-luz), var(--color-fondo) 42%);
+    }
   }
   .text-link {
-    @apply font-medium underline decoration-2 underline-offset-4 hover:text-rosa;
+    @apply font-medium underline decoration-2 underline-offset-4 hover:text-acento;
   }
 }
 

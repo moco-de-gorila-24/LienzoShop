@@ -12,7 +12,7 @@ function SetupError() {
         Crea el archivo <code className="rounded bg-line px-1">.env.local</code> en la raíz del proyecto
         (copia <code className="rounded bg-line px-1">.env.example</code>) con estas variables:
       </p>
-      <pre className="mt-4 overflow-x-auto rounded-lg bg-ink p-4 text-sm text-white">
+      <pre className="mt-4 overflow-x-auto rounded-lg bg-pie p-4 text-sm text-white">
         {"VITE_SUPABASE_URL=http://127.0.0.1:54321\nVITE_SUPABASE_ANON_KEY=..."}
       </pre>
       <p className="mt-4 text-muted">
