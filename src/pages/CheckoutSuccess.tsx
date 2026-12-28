@@ -43,14 +43,13 @@ export function CheckoutSuccess() {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-4xl sm:text-5xl">¡Gracias por tu compra!</h1>
-      {order?.status === "pending" ? (
+      {order?.status === "pending" && (
         <p className="mt-3 text-lg text-muted">
           Estamos confirmando tu pago. Si pagaste en OXXO, el pedido se confirmará cuando se acredite el pago.
         </p>
-      ) : (
-        <p className="mt-3 text-lg text-muted">
-          Te enviamos la confirmación{order?.email ? ` a ${order.email}` : ""}.
-        </p>
+      )}
+      {order?.status === "paid" && (
+        <p className="mt-3 text-lg text-muted">Recibimos tu pedido y ya lo estamos preparando.</p>
       )}
       <div className="mt-8">
         {error && <ErrorMessage error={error} />}
