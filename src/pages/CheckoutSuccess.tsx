@@ -42,13 +42,13 @@ export function CheckoutSuccess() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="font-serif text-4xl font-semibold">¡Gracias por tu compra!</h1>
+      <h1 className="text-4xl sm:text-5xl">¡Gracias por tu compra!</h1>
       {order?.status === "pending" ? (
-        <p className="mt-3 text-stone-600">
+        <p className="mt-3 text-lg text-muted">
           Estamos confirmando tu pago. Si pagaste en OXXO, el pedido se confirmará cuando se acredite el pago.
         </p>
       ) : (
-        <p className="mt-3 text-stone-600">
+        <p className="mt-3 text-lg text-muted">
           Te enviamos la confirmación{order?.email ? ` a ${order.email}` : ""}.
         </p>
       )}
@@ -57,7 +57,7 @@ export function CheckoutSuccess() {
         {!order && !error && <Loading />}
         {order && <OrderSummary order={order} />}
       </div>
-      <Link to="/" className="mt-8 inline-block underline">Seguir comprando</Link>
+      <Link to="/" className="btn mt-8">Seguir comprando</Link>
     </div>
   );
 }

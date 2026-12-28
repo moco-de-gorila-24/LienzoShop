@@ -1,46 +1,97 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { fetchDesigns, fetchShirtOptions } from "../lib/api";
 import { formatMoney } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
+import { ColorPicker } from "../components/ColorPicker";
 import { TeeMockup } from "../components/TeeMockup";
 import { ErrorMessage, Loading } from "../components/Status";
 
 export function Home() {
   const designs = useAsync(fetchDesigns, []);
   const options = useAsync(fetchShirtOptions, []);
-  const previewColor = options.data?.colors[0]?.hex ?? "#f5f5f4";
+  const [colorId, setColorId] = useState<string | null>(null);
+  const [designId, setDesignId] = useState<string | null>(null);
+
+  const colors = options.data?.colors ?? [];
+  const color = colors.find((c) => c.id === colorId) ?? colors[0];
+  // The catalog always shows the base color; only the large preview below follows the picker.
+  const catalogHex = colors[0]?.hex ?? "#f5f5f4";
+  const design = designs.data?.find((d) => d.id === designId) ?? designs.data?.[0];
 
   return (
     <>
-      <section className="mb-12">
-        <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">Tu camiseta, tu diseño</h1>
-        <p className="mt-3 max-w-xl text-stone-600">
-          Elige un diseño, el color y la talla. La imprimimos para ti en algodón 100% y te la enviamos a todo México.
-        </p>
-        {options.data && (
-          <div className="mt-5 flex gap-2" aria-label="Colores disponibles">
-            {options.data.colors.map((c) => (
-              <span key={c.id} title={c.name} className="h-6 w-6 rounded-full ring-1 ring-stone-300" style={{ background: c.hex }} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <h2 className="mb-6 text-lg font-semibold">Elige un diseño</h2>
+      <h1 className="text-4xl leading-none sm:text-5xl">Elige tu diseño</h1>
+      <p className="mt-3 mb-8 max-w-xl text-lg text-muted">
+        Lo imprimimos para ti en algodón 100% y te lo enviamos a todo México.
+      </p>
       {designs.loading && <Loading />}
       {designs.error && <ErrorMessage error={designs.error} />}
-      {designs.data?.length === 0 && <p className="py-20 text-center text-stone-500">Pronto habrá diseños aquí.</p>}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+      {designs.data?.length === 0 && <p className="py-20 text-center text-muted">Pronto habrá diseños aquí.</p>}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
         {designs.data?.map((d) => (
-          <Link key={d.id} to={`/diseno/${d.slug}`} className="group block">
-            <div className="rounded-lg bg-stone-100 p-4 transition group-hover:bg-stone-200">
-              <TeeMockup colorHex={previewColor} imageUrl={d.image_url} alt={`Camiseta ${d.name}`} className="w-full" />
+          <Link key={d.id} to={`/diseno/${d.slug}`} className="group block rounded-3xl">
+            <div className="rounded-3xl bg-fondo p-4 sm:p-5">
+              <TeeMockup
+                colorHex={catalogHex}
+                imageUrl={d.image_url}
+                alt={`Camiseta ${d.name}`}
+                className="w-full transition-transform duration-300 group-hover:-translate-y-1.5"
+              />
             </div>
-            <h3 className="mt-3 font-medium">{d.name}</h3>
-            <p className="text-sm text-stone-600">{formatMoney(d.price_cents)}</p>
+            <h3 className="mt-3 text-lg leading-snug font-semibold group-hover:text-rosa">{d.name}</h3>
+            <p className="text-muted">{formatMoney(d.price_cents)}</p>
           </Link>
         ))}
       </div>
+
+      {/* Full-bleed band; Layout clips the horizontal overflow. */}
+      {design && (
+        <section className="mt-16 -mb-20 mx-[calc(50%-50vw)] bg-fondo">
+          <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-10 md:grid-cols-2 md:py-14">
+            <div>
+              <h2 className="text-4xl leading-none sm:text-5xl">Tu camiseta, tu diseño</h2>
+              <p className="mt-5 max-w-md text-lg">
+                Combina diseños y colores, y mira en grande cómo queda.
+              </p>
+  
+              {designs.data && designs.data.length > 1 && (
+                <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Probar un diseño">
+                  {designs.data.slice(0, 5).map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      title={d.name}
+                      aria-label={d.name}
+                      aria-pressed={d.id === design.id}
+                      onClick={() => setDesignId(d.id)}
+                      className={`h-16 w-16 rounded-2xl border-2 bg-white p-2 transition-colors ${
+                        d.id === design.id ? "border-ink" : "border-transparent hover:border-ink/40"
+                      }`}
+                    >
+                      <img src={d.image_url} alt="" className="h-full w-full object-contain" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {colors.length > 0 && (
+                <div className="mt-4" role="group" aria-label="Color de la camiseta">
+                  <ColorPicker colors={colors} selectedId={color?.id} onSelect={setColorId} />
+                </div>
+              )}
+              <Link to={`/diseno/${design.slug}${color ? `?color=${color.id}` : ""}`} className="btn mt-7">
+                Personalizar “{design.name}”
+              </Link>
+            </div>
+            <TeeMockup
+              colorHex={color?.hex ?? catalogHex}
+              imageUrl={design.image_url}
+              alt={`Camiseta ${design.name}${color ? ` color ${color.name}` : ""}`}
+              className="mx-auto w-full max-w-[30rem]"
+            />
+          </div>
+        </section>
+      )}
     </>
   );
 }

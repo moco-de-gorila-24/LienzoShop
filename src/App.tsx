@@ -12,7 +12,7 @@ import { Account } from "./pages/Account";
 function NotFound() {
   return (
     <p className="py-20 text-center">
-      Página no encontrada. <Link to="/" className="underline">Volver a la tienda</Link>
+      Página no encontrada. <Link to="/" className="text-link">Volver a la tienda</Link>
     </p>
   );
 }
