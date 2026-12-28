@@ -6,7 +6,8 @@ import { useAsync } from "../lib/useAsync";
 import { useCart } from "../context/CartContext";
 import { ColorPicker } from "../components/ColorPicker";
 import { TeeMockup } from "../components/TeeMockup";
-import { ErrorMessage, Loading } from "../components/Status";
+import { DesignSkeleton } from "../components/Skeleton";
+import { ErrorMessage } from "../components/Status";
 
 export function DesignPage() {
   const { slug = "" } = useParams();
@@ -20,7 +21,7 @@ export function DesignPage() {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
-  if (design.loading || options.loading) return <Loading />;
+  if (design.loading || options.loading) return <DesignSkeleton />;
   const error = design.error ?? options.error;
   if (error) return <ErrorMessage error={error} />;
   const d = design.data;
@@ -59,7 +60,7 @@ export function DesignPage() {
   const touch = () => setAdded(false);
 
   return (
-    <div className="grid items-start gap-8 md:grid-cols-2 lg:gap-14">
+    <div className="aparece grid items-start gap-8 md:grid-cols-2 lg:gap-14">
       <div className="escenario rounded-3xl p-6 sm:p-10 md:sticky md:top-24 bajo:top-20 bajo:p-6">
         {color && <TeeMockup colorHex={color.hex} imageUrl={d.image_url} alt={`Camiseta ${d.name} color ${color.name}`} className="mx-auto w-full bajo:max-w-[calc((100dvh-10rem)*0.91)]" />}
       </div>

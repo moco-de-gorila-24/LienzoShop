@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { fetchDesigns, fetchShirtOptions } from "../lib/api";
 import { formatMoney } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
 import { ColorPicker } from "../components/ColorPicker";
 import { TeeMockup } from "../components/TeeMockup";
-import { ErrorMessage, Loading } from "../components/Status";
+import { CatalogSkeleton } from "../components/Skeleton";
+import { ErrorMessage } from "../components/Status";
 
 export function Home() {
   const designs = useAsync(fetchDesigns, []);
@@ -25,12 +26,17 @@ export function Home() {
       <p className="mt-3 mb-8 max-w-xl bajo:mt-2 bajo:mb-5 text-lg text-muted">
         Lo imprimimos para ti en algodón 100% y te lo enviamos a todo México.
       </p>
-      {designs.loading && <Loading />}
+      {designs.loading && <CatalogSkeleton />}
       {designs.error && <ErrorMessage error={designs.error} />}
       {designs.data?.length === 0 && <p className="py-20 text-center text-muted">Pronto habrá diseños aquí.</p>}
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
-        {designs.data?.map((d) => (
-          <Link key={d.id} to={`/diseno/${d.slug}`} className="group block rounded-3xl">
+        {designs.data?.map((d, i) => (
+          <Link
+            key={d.id}
+            to={`/diseno/${d.slug}`}
+            className="aparece group block rounded-3xl"
+            style={{ "--paso": i % 4 } as CSSProperties}
+          >
             <div className="escenario rounded-3xl p-4 sm:p-5 bajo:p-4">
               <TeeMockup
                 colorHex={catalogHex}

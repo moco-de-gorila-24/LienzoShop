@@ -69,14 +69,47 @@
   .panel {
     @apply rounded-3xl border border-line bg-surface p-6;
   }
-  .tee {
+  .tee-size {
     aspect-ratio: 900 / 990;
+  }
+  .tee {
+    transition: opacity 400ms ease-out;
     filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.28));
   }
   /* Backdrops for the shirt: a soft light behind it keeps dark shirts readable on the dark theme. */
   .escenario {
+    position: relative;
+    overflow: hidden;
     background: radial-gradient(circle at 50% 45%, var(--color-luz), var(--color-fondo) 72%);
   }
+  .tee[data-cargando] {
+    opacity: 0;
+  }
+
+  /* Loading boxes. --paso (0, 1, 2…) staggers them; a shirt's box keeps shining until its photo is ready. */
+  .hueso {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--color-fondo);
+  }
+  .hueso::after,
+  .escenario:has(.tee[data-cargando])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, var(--color-luz) 50%, transparent 80%);
+    opacity: 0.7;
+    transform: translateX(-100%);
+    animation: brillo 1.5s ease-in-out calc(var(--paso, 0) * 130ms) infinite;
+  }
+  /* Appears after a moment, so a fast load doesn't flash the placeholders. */
+  .esqueleto {
+    animation: aparecer 200ms ease-out 120ms backwards;
+  }
+  .aparece {
+    animation: subir 450ms ease-out calc(var(--paso, 0) * 80ms) backwards;
+  }
+
   .escenario-ancho {
     background: radial-gradient(circle at 50% 72%, var(--color-luz), var(--color-fondo) 60%);
   }
@@ -87,6 +120,24 @@
   }
   .text-link {
     @apply font-medium underline decoration-2 underline-offset-4 hover:text-acento;
+  }
+}
+
+@keyframes brillo {
+  60%,
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
   }
 }
 
