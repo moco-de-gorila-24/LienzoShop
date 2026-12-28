@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useCart } from "../context/CartContext";
 import { startCheckout } from "../lib/api";
-import { formatMoney } from "../lib/format";
-import { TeeMockup } from "../components/TeeMockup";
+import { designUrl, formatMoney, sizeLabel } from "../lib/format";
+import { ProductMockup } from "../components/ProductMockup";
 
 export function CartPage() {
   const { items, subtotalCents, setQuantity, remove } = useCart();
@@ -42,17 +42,23 @@ export function CartPage() {
         <ul className="divide-y divide-line border-y border-line">
           {items.map((item) => (
             <li key={item.key} className="flex gap-4 py-5">
-              <Link to={`/diseno/${item.designSlug}`} className="w-24 shrink-0 self-start escenario rounded-2xl p-2 sm:w-32 sm:p-3">
-                <TeeMockup colorHex={item.colorHex} imageUrl={item.imageUrl} alt={`Camiseta ${item.designName}`} className="w-full" />
+              <Link to={designUrl(item.designSlug, item.productSlug, item.colorId)} className="w-24 shrink-0 self-start escenario rounded-2xl p-2 sm:w-32 sm:p-3">
+                <ProductMockup
+                  product={item.productSlug}
+                  colorHex={item.colorHex}
+                  imageUrl={item.imageUrl}
+                  alt={`${item.productName} ${item.designName}`}
+                  className="w-full"
+                />
               </Link>
               <div className="flex flex-1 flex-col">
                 <div className="flex justify-between gap-4">
                   <div>
-                    <Link to={`/diseno/${item.designSlug}`} className="text-lg leading-snug font-semibold hover:text-acento">
-                      Camiseta “{item.designName}”
+                    <Link to={designUrl(item.designSlug, item.productSlug, item.colorId)} className="text-lg leading-snug font-semibold hover:text-acento">
+                      {item.productName} “{item.designName}”
                     </Link>
                     <p className="text-muted">
-                      {item.colorName} · Talla {item.size}
+                      {item.colorName} · {sizeLabel(item.size)}
                     </p>
                   </div>
                   <p className="font-semibold">{formatMoney(item.priceCents * item.quantity)}</p>

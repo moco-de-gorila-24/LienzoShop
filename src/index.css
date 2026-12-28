@@ -69,10 +69,10 @@
   .panel {
     @apply rounded-3xl border border-line bg-surface p-6;
   }
-  .tee-size {
+  .mockup-size {
     aspect-ratio: 900 / 990;
   }
-  .tee {
+  .mockup {
     transition: opacity 400ms ease-out;
     filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.28));
   }
@@ -82,18 +82,18 @@
     overflow: hidden;
     background: radial-gradient(circle at 50% 45%, var(--color-luz), var(--color-fondo) 72%);
   }
-  .tee[data-cargando] {
+  .mockup[data-cargando] {
     opacity: 0;
   }
 
-  /* Loading boxes. --paso (0, 1, 2…) staggers them; a shirt's box keeps shining until its photo is ready. */
+  /* Loading boxes. --paso (0, 1, 2…) staggers them; a product's box keeps shining until its photo is ready. */
   .hueso {
     position: relative;
     overflow: hidden;
     background-color: var(--color-fondo);
   }
   .hueso::after,
-  .escenario:has(.tee[data-cargando])::after {
+  .escenario:has(.mockup[data-cargando])::after {
     content: "";
     position: absolute;
     inset: 0;

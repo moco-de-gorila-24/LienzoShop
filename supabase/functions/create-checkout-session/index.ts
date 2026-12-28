@@ -1,7 +1,9 @@
 // Creates a pending order from the cart and returns a Stripe Checkout URL.
 // Prices always come from the database, never from the browser.
 import { admin, corsHeaders, json, requireEnv, stripe } from "../_shared/clients.ts";
+import { sizeLabel } from "../_shared/format.ts";
 
+// The color belongs to a product (shirt, mug…), so it also says which product this is.
 type CartLine = { designId: string; colorId: string; size: string; quantity: number };
 
 const SITE_URL = requireEnv("SITE_URL");
@@ -11,7 +13,9 @@ const FREE_SHIPPING_OVER_CENTS = Number(Deno.env.get("FREE_SHIPPING_OVER_CENTS")
 const MAX_QTY_PER_LINE = 20;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SIZE_RE = /^[A-Z0-9]{1,6}$/;
+const SIZE_RE = /^[A-Z0-9 ]{1,10}$/i;
+
+type Color = { id: string; name: string; hex: string; product: string };
 
 function parseCart(body: unknown): CartLine[] | null {
   const items = (body as { items?: unknown })?.items;
@@ -55,29 +59,33 @@ Deno.serve(async (req) => {
     const cart = parseCart(await req.json().catch(() => null));
     if (!cart) return json({ error: "Carrito inválido" }, 400);
 
-    const [designsRes, colorsRes, sizesRes] = await Promise.all([
+    const [designsRes, colorsRes, sizesRes, productsRes] = await Promise.all([
       admin.from("designs").select("id, name, image_url, price_cents")
         .eq("is_active", true).in("id", [...new Set(cart.map((l) => l.designId))]),
-      admin.from("shirt_colors").select("id, name, hex")
+      admin.from("product_colors").select("id, name, hex, product")
         .eq("is_active", true).in("id", [...new Set(cart.map((l) => l.colorId))]),
-      admin.from("shirt_sizes").select("code, extra_cents")
+      admin.from("product_sizes").select("product, code, extra_cents")
         .eq("is_active", true).in("code", [...new Set(cart.map((l) => l.size))]),
+      admin.from("products").select("slug, name, price_cents").eq("is_active", true),
     ]);
-    for (const res of [designsRes, colorsRes, sizesRes]) if (res.error) throw res.error;
+    for (const res of [designsRes, colorsRes, sizesRes, productsRes]) if (res.error) throw res.error;
 
     const designs = new Map(designsRes.data!.map((d) => [d.id, d]));
-    const colors = new Map(colorsRes.data!.map((c) => [c.id, c]));
-    const sizes = new Map(sizesRes.data!.map((s) => [s.code, s]));
+    const colors = new Map(colorsRes.data!.map((c: Color) => [c.id, c]));
+    const sizes = new Map(sizesRes.data!.map((s) => [`${s.product}|${s.code}`, s]));
+    const products = new Map(productsRes.data!.map((p) => [p.slug, p]));
 
     const lines = [];
     for (const line of cart) {
       const design = designs.get(line.designId);
       const color = colors.get(line.colorId);
-      const size = sizes.get(line.size);
-      if (!design || !color || !size) {
-        return json({ error: "Una camiseta del carrito ya no está disponible. Revísalo e intenta de nuevo." }, 409);
+      const product = color && products.get(color.product);
+      const size = color && sizes.get(`${color.product}|${line.size}`);
+      if (!design || !color || !product || !size) {
+        return json({ error: "Un producto del carrito ya no está disponible. Revísalo e intenta de nuevo." }, 409);
       }
-      lines.push({ design, color, size, quantity: line.quantity, unit: design.price_cents + size.extra_cents });
+      const unit = (product.price_cents ?? design.price_cents) + size.extra_cents;
+      lines.push({ product, design, color, size, quantity: line.quantity, unit });
     }
 
     const subtotal = lines.reduce((sum, l) => sum + l.unit * l.quantity, 0);
@@ -101,6 +109,7 @@ Deno.serve(async (req) => {
     const { error: itemsError } = await admin.from("order_items").insert(
       lines.map((l) => ({
         order_id: order.id,
+        product_name: l.product.name,
         design_id: l.design.id,
         design_name: l.design.name,
         design_image_url: l.design.image_url,
@@ -126,8 +135,8 @@ Deno.serve(async (req) => {
           currency: CURRENCY,
           unit_amount: l.unit,
           product_data: {
-            name: `Camiseta "${l.design.name}"`,
-            description: `Color ${l.color.name} · Talla ${l.size.code}`,
+            name: `${l.product.name} "${l.design.name}"`,
+            description: `Color ${l.color.name} · ${sizeLabel(l.size.code)}`,
             images: publicImage(l.design.image_url),
           },
         },

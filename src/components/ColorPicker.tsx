@@ -1,7 +1,7 @@
-import type { ShirtColor } from "../lib/types";
+import type { ProductColor } from "../lib/types";
 
 type Props = {
-  colors: ShirtColor[];
+  colors: ProductColor[];
   selectedId?: string;
   onSelect: (id: string) => void;
 };

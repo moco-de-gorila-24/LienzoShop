@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { fetchDesign, fetchShirtOptions } from "../lib/api";
-import { formatMoney } from "../lib/format";
+import { fetchDesign, fetchProducts } from "../lib/api";
+import { formatMoney, priceOf } from "../lib/format";
 import { useAsync } from "../lib/useAsync";
 import { useCart } from "../context/CartContext";
 import { ColorPicker } from "../components/ColorPicker";
-import { TeeMockup } from "../components/TeeMockup";
+import { ProductMockup } from "../components/ProductMockup";
 import { DesignSkeleton } from "../components/Skeleton";
 import { ErrorMessage } from "../components/Status";
 
@@ -13,7 +13,7 @@ export function DesignPage() {
   const { slug = "" } = useParams();
   const [params] = useSearchParams();
   const design = useAsync(() => fetchDesign(slug), [slug]);
-  const options = useAsync(fetchShirtOptions, []);
+  const options = useAsync(fetchProducts, []);
   const { add } = useCart();
 
   const [colorId, setColorId] = useState<string | null>(params.get("color"));
@@ -25,7 +25,8 @@ export function DesignPage() {
   const error = design.error ?? options.error;
   if (error) return <ErrorMessage error={error} />;
   const d = design.data;
-  if (!d) {
+  const current = options.data!.find((o) => o.product.slug === params.get("producto")) ?? options.data![0];
+  if (!d || !current) {
     return (
       <p className="py-20 text-center">
         Diseño no encontrado. <Link to="/" className="text-link">Ver diseños</Link>
@@ -33,15 +34,18 @@ export function DesignPage() {
     );
   }
 
-  const { colors, sizes } = options.data!;
+  const { product, colors, sizes } = current;
   const color = colors.find((c) => c.id === colorId) ?? colors[0];
-  const selectedSize = sizes.find((s) => s.code === size);
-  const unitPrice = d.price_cents + (selectedSize?.extra_cents ?? 0);
+  // With a single size (a mug) there is nothing to choose.
+  const selectedSize = sizes.length === 1 ? sizes[0] : sizes.find((s) => s.code === size);
+  const unitPrice = priceOf(product, d, selectedSize);
 
   const handleAdd = () => {
     if (!color || !selectedSize) return;
     add(
       {
+        productSlug: product.slug,
+        productName: product.name,
         designId: d.id,
         designSlug: d.slug,
         designName: d.name,
@@ -62,11 +66,11 @@ export function DesignPage() {
   return (
     <div className="aparece grid items-start gap-8 md:grid-cols-2 lg:gap-14">
       <div className="escenario rounded-3xl p-6 sm:p-10 md:sticky md:top-24 bajo:top-20 bajo:p-6">
-        {color && <TeeMockup colorHex={color.hex} imageUrl={d.image_url} alt={`Camiseta ${d.name} color ${color.name}`} className="mx-auto w-full bajo:max-w-[calc((100dvh-10rem)*0.91)]" />}
+        {color && <ProductMockup product={product.slug} colorHex={color.hex} imageUrl={d.image_url} alt={`${product.name} ${d.name} color ${color.name}`} className="mx-auto w-full bajo:max-w-[calc((100dvh-10rem)*0.91)]" />}
       </div>
 
       <div>
-        <Link to="/" className="text-link text-sm">← Diseños</Link>
+        <Link to={`/?producto=${product.slug}`} className="text-link text-sm">← {product.plural}</Link>
         <h1 className="mt-4 text-4xl leading-none sm:text-5xl bajo:mt-3 bajo:text-4xl">{d.name}</h1>
         <p className="mt-4 text-2xl font-semibold bajo:mt-2">{formatMoney(unitPrice)}</p>
         {d.description && <p className="mt-3 text-lg text-muted">{d.description}</p>}
@@ -86,8 +90,10 @@ export function DesignPage() {
         </fieldset>
 
         <fieldset className="mt-8 bajo:mt-5">
-          <legend className="mb-3 font-semibold">Talla</legend>
-          <div className="flex flex-wrap gap-2">
+          <legend className="mb-3 font-semibold">
+            {sizes.length === 1 ? <>Tamaño: <span className="font-normal text-muted">{sizes[0].code}</span></> : "Talla"}
+          </legend>
+          <div className="flex flex-wrap gap-2" hidden={sizes.length === 1}>
             {sizes.map((s) => (
               <button
                 key={s.code}
@@ -131,7 +137,7 @@ export function DesignPage() {
         </div>
         {added && (
           <p role="status" className="mt-4 rounded-2xl bg-green-50 p-4 text-green-900 dark:bg-green-950 dark:text-green-100">
-            Agregada. <Link to="/carrito" className="text-link">Ver carrito</Link>
+            Listo, ya está en tu carrito. <Link to="/carrito" className="text-link">Ver carrito</Link>
           </p>
         )}
       </div>

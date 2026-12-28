@@ -1,19 +1,24 @@
 -- Demo catalog for local development (runs on `supabase db reset`).
 -- Design images point at /public/designs in the Vite app; real ones go in the "designs" bucket.
 
-insert into public.shirt_colors (name, hex, position) values
-  ('Blanco', '#f5f5f4', 1),
-  ('Negro', '#1c1917', 2),
-  ('Gris jaspe', '#a8a29e', 3),
-  ('Azul marino', '#1e3a5f', 4),
-  ('Arena', '#e7d8bd', 5);
+insert into public.product_colors (product, name, hex, position) values
+  ('camiseta', 'Blanco', '#f5f5f4', 1),
+  ('camiseta', 'Negro', '#1c1917', 2),
+  ('camiseta', 'Gris jaspe', '#a8a29e', 3),
+  ('camiseta', 'Azul marino', '#1e3a5f', 4),
+  ('camiseta', 'Arena', '#e7d8bd', 5),
+  ('taza', 'Blanco', '#f5f5f4', 1),
+  ('taza', 'Negro', '#1c1917', 2),
+  ('taza', 'Azul marino', '#1e3a5f', 3),
+  ('taza', 'Rojo', '#b91c1c', 4);
 
-insert into public.shirt_sizes (code, extra_cents, position) values
-  ('CH', 0, 1),
-  ('M', 0, 2),
-  ('G', 0, 3),
-  ('XG', 0, 4),
-  ('XXG', 3000, 5);
+insert into public.product_sizes (product, code, extra_cents, position) values
+  ('camiseta', 'CH', 0, 1),
+  ('camiseta', 'M', 0, 2),
+  ('camiseta', 'G', 0, 3),
+  ('camiseta', 'XG', 0, 4),
+  ('camiseta', 'XXG', 3000, 5),
+  ('taza', '15 oz', 0, 1);
 
 insert into public.designs (name, slug, description, image_url, price_cents, position) values
   ('Sol de mediodía', 'sol-de-mediodia', 'Un sol radiante en tonos cálidos.', '/designs/sol.svg', 34900, 1),

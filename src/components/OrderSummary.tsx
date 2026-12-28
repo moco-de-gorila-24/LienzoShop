@@ -1,4 +1,4 @@
-import { formatDate, formatMoney, statusLabel } from "../lib/format";
+import { formatDate, formatMoney, sizeLabel, statusLabel } from "../lib/format";
 import type { Order } from "../lib/types";
 
 export function OrderSummary({ order }: { order: Order }) {
@@ -16,8 +16,8 @@ export function OrderSummary({ order }: { order: Order }) {
             <span className="flex items-center gap-2">
               <span className="h-4 w-4 shrink-0 rounded-full ring-1 ring-ink/25" style={{ background: item.color_hex }} />
               <span>
-                {item.quantity} × Camiseta “{item.design_name}”{" "}
-                <span className="text-muted">({item.color_name} · {item.size})</span>
+                {item.quantity} × {item.product_name} “{item.design_name}”{" "}
+                <span className="text-muted">({item.color_name} · {sizeLabel(item.size)})</span>
               </span>
             </span>
             <span>{formatMoney(item.unit_price_cents * item.quantity)}</span>

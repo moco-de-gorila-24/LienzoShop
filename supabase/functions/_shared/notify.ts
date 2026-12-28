@@ -1,5 +1,7 @@
 // Emails the seller about a paid order, through Resend (https://resend.com/docs/api-reference/emails/send-email).
 
+import { sizeLabel } from "./format.ts";
+
 export type PaidOrder = {
   id: string;
   email: string | null;
@@ -13,6 +15,7 @@ export type PaidOrder = {
     address?: Partial<Record<"line1" | "line2" | "city" | "state" | "postal_code" | "country", string | null>> | null;
   } | null;
   order_items: {
+    product_name: string;
     design_name: string;
     color_name: string;
     size: string;
@@ -31,8 +34,8 @@ export function saleEmail(order: PaidOrder): { subject: string; html: string; te
   const number = order.id.slice(0, 8).toUpperCase();
 
   const items = order.order_items.map((i) => ({
-    what: `${i.quantity} × ${i.design_name}`,
-    detail: `${i.color_name}, talla ${i.size}`,
+    what: `${i.quantity} × ${i.product_name} “${i.design_name}”`,
+    detail: `${i.color_name}, ${sizeLabel(i.size).replace("Talla", "talla")}`,
     price: money(i.unit_price_cents * i.quantity),
   }));
   const totals = [
@@ -85,7 +88,7 @@ ${
 
   const units = order.order_items.reduce((sum, i) => sum + i.quantity, 0);
   return {
-    subject: `Nueva venta: ${money(order.total_cents)} (${units} ${units === 1 ? "camiseta" : "camisetas"}) #${number}`,
+    subject: `Nueva venta: ${money(order.total_cents)} (${units} ${units === 1 ? "pieza" : "piezas"}) #${number}`,
     html,
     text,
   };

@@ -1,10 +1,10 @@
 import { supabase } from "./supabase";
-import type { Design, Order, ShirtColor, ShirtSize } from "./types";
+import type { Design, Order, Product, ProductColor, ProductSize } from "./types";
 
 const DESIGN_FIELDS = "id, name, slug, description, image_url, price_cents";
 const ORDER_FIELDS =
   "id, status, email, currency, subtotal_cents, shipping_cents, total_cents, created_at, " +
-  "order_items(design_name, design_image_url, color_name, color_hex, size, unit_price_cents, quantity)";
+  "order_items(product_name, design_name, design_image_url, color_name, color_hex, size, unit_price_cents, quantity)";
 
 export async function fetchDesigns(): Promise<Design[]> {
   const { data, error } = await supabase.from("designs").select(DESIGN_FIELDS).order("position");
@@ -18,16 +18,23 @@ export async function fetchDesign(slug: string): Promise<Design | null> {
   return data;
 }
 
-export type ShirtOptions = { colors: ShirtColor[]; sizes: ShirtSize[] };
+export type ProductOptions = { product: Product; colors: ProductColor[]; sizes: ProductSize[] };
 
-export async function fetchShirtOptions(): Promise<ShirtOptions> {
-  const [colors, sizes] = await Promise.all([
-    supabase.from("shirt_colors").select("id, name, hex").order("position"),
-    supabase.from("shirt_sizes").select("code, extra_cents").order("position"),
+/** Every product on sale with its own colors and sizes, in display order. */
+export async function fetchProducts(): Promise<ProductOptions[]> {
+  const [products, colors, sizes] = await Promise.all([
+    supabase.from("products").select("slug, name, plural, material, price_cents").order("position"),
+    supabase.from("product_colors").select("id, product, name, hex").order("position"),
+    supabase.from("product_sizes").select("product, code, extra_cents").order("position"),
   ]);
+  if (products.error) throw products.error;
   if (colors.error) throw colors.error;
   if (sizes.error) throw sizes.error;
-  return { colors: colors.data, sizes: sizes.data };
+  return products.data.map((product) => ({
+    product,
+    colors: colors.data.filter((c) => c.product === product.slug),
+    sizes: sizes.data.filter((s) => s.product === product.slug),
+  }));
 }
 
 export async function fetchMyOrders(): Promise<Order[]> {

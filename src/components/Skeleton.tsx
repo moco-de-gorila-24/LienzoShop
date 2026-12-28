@@ -12,7 +12,7 @@ export function CatalogSkeleton() {
       {[0, 1, 2, 3].map((i) => (
         <div key={i} aria-hidden="true" style={step(i)}>
           <div className="hueso rounded-3xl p-4 sm:p-5 bajo:p-4">
-            <div className="tee-size w-full" />
+            <div className="mockup-size w-full" />
           </div>
           <div className="mt-3 text-lg leading-snug">
             <span className="hueso inline-block h-[0.8em] w-3/5 rounded-full align-middle" />
@@ -31,7 +31,7 @@ export function DesignSkeleton() {
     <div role="status" className="esqueleto grid items-start gap-8 md:grid-cols-2 lg:gap-14">
       <span className="sr-only">Cargando diseño…</span>
       <div aria-hidden="true" className="hueso rounded-3xl p-6 sm:p-10 bajo:p-6">
-        <div className="tee-size mx-auto w-full bajo:max-w-[calc((100dvh-10rem)*0.91)]" />
+        <div className="mockup-size mx-auto w-full bajo:max-w-[calc((100dvh-10rem)*0.91)]" />
       </div>
       <div aria-hidden="true" style={step(1)}>
         <div className="hueso h-5 w-20 rounded-full" />

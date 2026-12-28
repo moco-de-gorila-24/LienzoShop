@@ -1,17 +1,17 @@
 # LienzoShop
 
-Tienda de **camisetas personalizadas** con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Auth, Storage, Edge Functions) y **Stripe Checkout**.
+Tienda de **camisetas y tazas personalizadas** con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Auth, Storage, Edge Functions) y **Stripe Checkout**.
 
-Un solo modelo de camiseta. El cliente elige un **diseño del catálogo**, el **color** de la camiseta y la **talla**, y ve una vista previa al momento.
-Precio = precio del diseño + extra de la talla (por ejemplo, XXG +$30). Se imprime bajo pedido: no se lleva inventario.
+El cliente elige el **producto**, un **diseño del catálogo**, el **color** y, en camisetas, la **talla**, y ve una vista previa al momento.
+Precio = precio del producto (taza: $199) o, si no tiene uno propio, el del diseño (camisetas) + extra de la talla (por ejemplo, XXG +$30). Se imprime bajo pedido: no se lleva inventario.
 
 ## Cómo funciona
 
 ```
 Navegador (React)
-  ├─ lee diseños, colores, tallas ► Supabase (RLS: solo lo activo)
+  ├─ lee productos, diseños, colores, tallas ► Supabase (RLS: solo lo activo)
   ├─ "Pagar" ──► Edge Function create-checkout-session
-  │                 ├─ valida diseño, color, talla y precio en la BD
+  │                 ├─ valida producto, diseño, color, talla y precio en la BD
   │                 ├─ crea pedido "pending" + partidas (copia de lo que hay que imprimir)
   │                 └─ crea Checkout Session ──► Stripe
   └─ redirige a Stripe ─► paga ─► vuelve a /checkout/exito
@@ -30,12 +30,12 @@ Los montos se guardan en centavos (MXN).
 ```
 src/                      React
   pages/                  Home (diseños), DesignPage (personalizador), CartPage, CheckoutSuccess, Login, Account
-  components/TeeMockup    Vista previa: foto de la camiseta teñida del color elegido + diseño
+  components/ProductMockup  Vista previa: foto del producto teñida del color elegido + diseño
   context/                Carrito (localStorage) y sesión
   lib/api.ts              Consultas a Supabase y llamadas a Edge Functions
 supabase/
-  migrations/             Esquema (designs, shirt_colors, shirt_sizes, orders), RLS, bucket "designs"
-  seed.sql                12 diseños, 5 colores y 5 tallas de prueba
+  migrations/             Esquema (products, designs, product_colors, product_sizes, orders), RLS, bucket "designs"
+  seed.sql                12 diseños, y los colores y tallas de cada producto, de prueba
 public/designs/           SVG de los diseños de prueba
   functions/              create-checkout-session, stripe-webhook, get-order
 ```
@@ -79,14 +79,22 @@ Entra una vez con tu correo y luego, en Studio (http://127.0.0.1:54323) → SQL:
 update public.profiles set is_admin = true
 where id = (select id from auth.users where email = 'tu@correo.com');
 ```
-Un admin puede crear y editar diseños, colores, tallas y pedidos (por RLS).
+Un admin puede crear y editar productos, diseños, colores, tallas y pedidos (por RLS).
 
 ### Agregar un diseño
 
 1. Sube el arte (PNG con fondo transparente o SVG, cuadrado) al bucket `designs` en Studio → Storage.
 2. Copia su URL pública e inserta una fila en `designs` con `name`, `slug`, `image_url` y `price_cents`.
 
-Los pedidos pagados guardan la URL del arte, el color y la talla de cada camiseta: es lo que necesitas para imprimir.
+El diseño aparece solo en todos los productos.
+
+### Agregar otro producto (por ejemplo, bolsas)
+
+1. Inserta una fila en `products`. Deja `price_cents` vacío para usar el precio de cada diseño, o pon uno fijo.
+2. Agrega sus colores en `product_colors` y al menos una talla en `product_sizes` (si es una sola, la tienda no la pregunta).
+3. Agrega las dos capas de su foto en `public/` y regístralas en `src/components/ProductMockup.tsx` con el mismo `slug`.
+
+Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de cada pieza: es lo que necesitas para imprimir.
 
 ## Producción
 
@@ -116,9 +124,9 @@ Los pedidos pagados guardan la URL del arte, el color y la talla de cada camiset
 
 ## Pendientes conocidos
 
-- No se lleva inventario de camisetas lisas: si se acaba un color o talla, desactívalo (`is_active = false`).
-- La vista previa usa una foto de archivo, no la camiseta que se vende. Para usar la propia, reemplaza las dos capas de `public/camiseta/`:
-  `camiseta-forma.webp` (silueta) y `camiseta-tela.webp` (luces y sombras de la tela, con transparencia).
+- No se lleva inventario de camisetas ni tazas lisas: si se acaba un color o talla, desactívalo (`is_active = false`).
+- La vista previa usa fotos de archivo, no los productos que se venden. Para usar las propias, reemplaza las dos capas de `public/camiseta/` y `public/taza/`:
+  `*-forma.webp` (silueta) y `camiseta-tela.webp` / `taza-luz.webp` (luces y sombras, con transparencia).
 - No hay panel de administración todavía: se administra desde Supabase Studio.
 - El comprador todavía no recibe correo de la tienda (Stripe puede enviar recibos: Settings → Emails).
 
@@ -126,3 +134,5 @@ Los pedidos pagados guardan la URL del arte, el color y la talla de cada camiset
 
 - Foto de la camiseta: [Grey T-Shirt](https://www.shopify.com/stock-photos/photos/grey-t-shirt), de Shopify Partners en Burst, recortada y recoloreada.
   [Licencia](https://www.shopify.com/stock-photos/licenses/shopify-some-rights-reserved): uso comercial y modificación permitidos; no se puede vender la foto en sí.
+- Foto de la taza: [White ceramic mug](https://unsplash.com/photos/JnymxncvrrY), de [@mamabirdphoto](https://unsplash.com/@mamabirdphoto) en Unsplash, recortada y recoloreada.
+  [Licencia](https://unsplash.com/license): uso comercial permitido; no se puede vender la foto sin modificarla de forma importante.

@@ -35,7 +35,7 @@ async function markPaid(session: Stripe.Checkout.Session) {
     .from("orders")
     .select(
       "id, email, currency, subtotal_cents, shipping_cents, total_cents, shipping_address, " +
-        "order_items(design_name, color_name, size, unit_price_cents, quantity)",
+        "order_items(product_name, design_name, color_name, size, unit_price_cents, quantity)",
     )
     .eq("id", orderId)
     .single<PaidOrder>();

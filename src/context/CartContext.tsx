@@ -21,7 +21,9 @@ const CartContext = createContext<CartState | null>(null);
 function load(): CartItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as CartItem[]) : [];
+    const items = raw ? (JSON.parse(raw) as CartItem[]) : [];
+    // Carts saved before there were other products only had shirts.
+    return items.map((i) => ({ ...i, productSlug: i.productSlug ?? "camiseta", productName: i.productName ?? "Camiseta" }));
   } catch {
     return [];
   }
@@ -41,6 +43,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => ({
       add: (item: NewItem, quantity = 1) =>
         setItems((prev) => {
+          // colorId is unique per product, so it also keeps a shirt and a mug apart.
           const key = `${item.designId}|${item.colorId}|${item.size}`;
           const existing = prev.find((i) => i.key === key);
           if (existing) {

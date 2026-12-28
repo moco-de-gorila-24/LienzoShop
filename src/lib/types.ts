@@ -7,13 +7,24 @@ export type Design = {
   price_cents: number;
 };
 
-export type ShirtColor = {
+export type Product = {
+  slug: string;
+  name: string;
+  plural: string;
+  material: string;
+  /** Null: use the price of each design. */
+  price_cents: number | null;
+};
+
+export type ProductColor = {
   id: string;
+  product: string;
   name: string;
   hex: string;
 };
 
-export type ShirtSize = {
+export type ProductSize = {
+  product: string;
   code: string;
   extra_cents: number;
 };
@@ -21,6 +32,7 @@ export type ShirtSize = {
 export type OrderStatus = "pending" | "paid" | "fulfilled" | "cancelled" | "refunded";
 
 export type OrderItem = {
+  product_name: string;
   design_name: string;
   design_image_url: string;
   color_name: string;
@@ -44,6 +56,8 @@ export type Order = {
 
 export type CartItem = {
   key: string; // designId|colorId|size
+  productSlug: string;
+  productName: string;
   designId: string;
   designSlug: string;
   designName: string;
