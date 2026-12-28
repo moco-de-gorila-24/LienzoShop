@@ -43,7 +43,7 @@ function useLinks(products: Product[] | undefined) {
     })),
     others: [
       { to: "/carrito", icon: "carrito", text: "Carrito", active: pathname === "/carrito", label: `Carrito, ${count} artículos`, count },
-      { to: account, icon: "cuenta", text: session ? "Mi cuenta" : "Entrar", active: pathname === account },
+      { to: account, icon: "cuenta", text: session ? "Mi cuenta" : "Entrar", active: pathname.startsWith(account) },
     ],
   };
 }

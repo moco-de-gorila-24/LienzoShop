@@ -37,18 +37,20 @@ export async function fetchProducts(): Promise<ProductOptions[]> {
   }));
 }
 
-export async function fetchMyOrders(): Promise<Order[]> {
+/** Leaves out purchases that were never paid. The user is explicit because an admin may read every order. */
+export async function fetchMyOrders(userId: string): Promise<Order[]> {
   const { data, error } = await supabase
     .from("orders")
-    .select(ORDER_FIELDS)
-    .neq("status", "pending")
+    .select(`${ORDER_FIELDS}, shipping_address`)
+    .eq("user_id", userId)
+    .or("status.in.(paid,fulfilled,refunded),and(status.eq.cancelled,stripe_payment_intent_id.not.is.null)")
     .order("created_at", { ascending: false })
     .returns<Order[]>();
   if (error) throw error;
   return data;
 }
 
-async function functionError(error: unknown, fallback: string): Promise<Error> {
+export async function functionError(error: unknown, fallback: string): Promise<Error> {
   // FunctionsHttpError carries the response; surface our { error } message when present.
   const context = (error as { context?: Response }).context;
   if (context && typeof context.json === "function") {

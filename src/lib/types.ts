@@ -42,6 +42,12 @@ export type OrderItem = {
   quantity: number;
 };
 
+/** As Stripe collected it when paying. */
+export type ShippingAddress = {
+  name: string | null;
+  address: { line1: string | null; line2: string | null; city: string | null; state: string | null; postal_code: string | null } | null;
+};
+
 export type Order = {
   id: string;
   status: OrderStatus;
@@ -51,8 +57,29 @@ export type Order = {
   shipping_cents: number;
   total_cents: number;
   created_at: string;
+  /** Only in the customer's own history. */
+  shipping_address?: ShippingAddress | null;
   order_items: OrderItem[];
 };
+
+export type Profile = { full_name: string | null; phone: string | null; created_at: string };
+
+export type Address = {
+  id: string;
+  recipient: string;
+  /** 10 digits */
+  phone: string;
+  street: string;
+  neighborhood: string;
+  details: string;
+  postal_code: string;
+  city: string;
+  state: string;
+  is_default: boolean;
+};
+
+/** What Stripe tells us about a saved card. */
+export type Card = { id: string; brand: string; last4: string; exp_month: number; exp_year: number };
 
 export type CartItem = {
   key: string; // designId|colorId|size

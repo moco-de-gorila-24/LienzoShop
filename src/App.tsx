@@ -8,6 +8,10 @@ import { CartPage } from "./pages/CartPage";
 import { CheckoutSuccess } from "./pages/CheckoutSuccess";
 import { Login } from "./pages/Login";
 import { Account } from "./pages/Account";
+import { Addresses } from "./pages/account/Addresses";
+import { Cards } from "./pages/account/Cards";
+import { Orders } from "./pages/account/Orders";
+import { PersonalData } from "./pages/account/PersonalData";
 
 function NotFound() {
   return (
@@ -29,7 +33,12 @@ export default function App() {
               <Route path="carrito" element={<CartPage />} />
               <Route path="checkout/exito" element={<CheckoutSuccess />} />
               <Route path="entrar" element={<Login />} />
-              <Route path="cuenta" element={<Account />} />
+              <Route path="cuenta" element={<Account />}>
+                <Route index element={<Orders />} />
+                <Route path="datos" element={<PersonalData />} />
+                <Route path="direcciones" element={<Addresses />} />
+                <Route path="tarjetas" element={<Cards />} />
+              </Route>
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

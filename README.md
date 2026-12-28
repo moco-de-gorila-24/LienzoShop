@@ -31,6 +31,7 @@ Los montos se guardan en centavos (MXN).
 ```
 src/                      React
   pages/                  Home (diseños), DesignPage (personalizador), CartPage, CheckoutSuccess, Login, Account
+  pages/account/          Secciones de Mi cuenta: pedidos, datos, direcciones y tarjetas
   components/ProductMockup  Vista previa: foto del producto teñida del color elegido + diseño
   components/Navigation   Toda la navegación: barra lateral en PC, barra inferior en teléfono
   context/                Carrito (localStorage) y sesión
@@ -39,7 +40,7 @@ supabase/
   migrations/             Esquema (products, designs, product_colors, product_sizes, orders), RLS, bucket "designs"
   seed.sql                12 diseños, y los colores y tallas de cada producto, de prueba
 public/designs/           SVG de los diseños de prueba
-  functions/              create-checkout-session, stripe-webhook, get-order
+  functions/              create-checkout-session, stripe-webhook, get-order, cards
 ```
 
 ## Requisitos
@@ -76,6 +77,9 @@ public/designs/           SVG de los diseños de prueba
 
 Los clientes entran con correo y contraseña (mínimo 8 caracteres, con letras y números), y la cuenta se crea sin confirmar el correo.
 Todavía no hay "olvidé mi contraseña": necesita enviar correos. Mientras tanto, se cambia desde Supabase.
+
+Las tarjetas las guarda Stripe, ligadas a `profiles.stripe_customer_id`: aquí nunca se escriben ni se almacenan.
+La dirección principal se copia a Stripe al pagar, para que aparezca ya escrita.
 
 ### Hacerte admin
 
@@ -115,6 +119,7 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    npx supabase secrets set RESEND_API_KEY=re_... SELLER_EMAIL=tu@correo.com
    npx supabase functions deploy create-checkout-session
    npx supabase functions deploy get-order
+   npx supabase functions deploy cards
    npx supabase functions deploy stripe-webhook --no-verify-jwt
    ```
 3. En Stripe → Developers → Webhooks, agrega el endpoint
