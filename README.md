@@ -71,11 +71,14 @@ public/designs/           SVG de los diseños de prueba
    ```
 7. Compra con la tarjeta de prueba `4242 4242 4242 4242`, cualquier fecha futura y cualquier CVC.
 
-Los correos de inicio de sesión (enlace mágico) en local llegan a Mailpit: http://127.0.0.1:54324
+### Cuentas
+
+Los clientes entran con correo y contraseña (mínimo 8 caracteres, con letras y números), y la cuenta se crea sin confirmar el correo.
+Todavía no hay "olvidé mi contraseña": necesita enviar correos. Mientras tanto, se cambia desde Supabase.
 
 ### Hacerte admin
 
-Entra una vez con tu correo y luego, en Studio (http://127.0.0.1:54323) → SQL:
+Crea tu cuenta en la tienda y luego, en Studio (http://127.0.0.1:54323) → SQL:
 ```sql
 update public.profiles set is_admin = true
 where id = (select id from auth.users where email = 'tu@correo.com');
@@ -119,6 +122,7 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`.
    Guarda su `whsec_...` con `npx supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...`.
 4. En Supabase → Authentication → URL Configuration, pon tu dominio como *Site URL*.
+   En Authentication → Sign In / Providers → Email, desactiva *Confirm email* y pide contraseñas de 8 caracteres con letras y números.
 5. Para OXXO u otros métodos, actívalos en Stripe → Settings → Payment methods (Checkout los muestra solo).
 6. Despliega el frontend (Vercel, Netlify, Cloudflare Pages) con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
    Configura el *fallback* de SPA para que todas las rutas sirvan `index.html`.
