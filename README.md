@@ -153,8 +153,8 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    Captcha: crea un widget en Cloudflare → Turnstile con tu dominio. Su *site key* va en `VITE_TURNSTILE_SITE_KEY` y su *secret key* en Authentication → Attack Protection.
    No uses `supabase config push`: activaría en producción el captcha de prueba, que deja pasar a cualquiera.
 5. Para OXXO u otros métodos, actívalos en Stripe → Settings → Payment methods (Checkout los muestra solo).
-6. Despliega el frontend (Vercel, Netlify, Cloudflare Pages) con `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_TURNSTILE_SITE_KEY`.
-   Configura el *fallback* de SPA para que todas las rutas sirvan `index.html`.
+6. Despliega el frontend en Vercel: importa el repositorio y agrega `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_TURNSTILE_SITE_KEY` antes de desplegar.
+   `vercel.json` ya hace que todas las rutas sirvan `index.html`. Si cambias una variable, vuelve a desplegar: se guardan al compilar.
 
 ## Pendientes conocidos
 
