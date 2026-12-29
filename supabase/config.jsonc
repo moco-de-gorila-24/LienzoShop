@@ -209,10 +209,10 @@
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-    "minimum_password_length": 6,
+    "minimum_password_length": 8,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
-    "password_requirements": "",
+    "password_requirements": "letters_digits",
 
     // Configure passkey sign-ins.
     // "passkey": {
@@ -243,12 +243,13 @@
       "web3": 30
     },
 
-    // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-    // "captcha": {
-    //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
-    // },
+    // Stops scripts from guessing passwords: see src/components/Captcha.tsx.
+    // This secret is Cloudflare's public test one and accepts anyone. Never use it in production.
+    "captcha": {
+      "enabled": true,
+      "provider": "turnstile",
+      "secret": "1x0000000000000000000000000000000AA"
+    },
 
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
@@ -282,13 +283,12 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      "template": {
+        "recovery": {
+          "subject": "Cambia tu contraseña de LienzoShop",
+          "content_path": "./supabase/templates/recuperar.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
@@ -475,6 +475,10 @@
   "functions": {
     // Stripe does not send a Supabase JWT; the webhook verifies the Stripe signature instead.
     "stripe-webhook": {
+      "verify_jwt": false
+    },
+    // Called by the database, which has no JWT; it only ever emails the buyer of a shipped order, once.
+    "order-shipped": {
       "verify_jwt": false
     }
   },

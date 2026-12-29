@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
-import { startCheckout } from "../lib/api";
+import { SignedOutError, startCheckout } from "../lib/api";
 import { designUrl, formatMoney, sizeLabel } from "../lib/format";
 import { ProductMockup } from "../components/ProductMockup";
 
 export function CartPage() {
   const { items, subtotalCents, setQuantity, remove } = useCart();
+  const { session, loading: authLoading, signOut } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,6 +21,7 @@ export function CartPage() {
       );
       window.location.assign(url);
     } catch (e) {
+      if (e instanceof SignedOutError) await signOut();
       setError((e as Error).message);
       setLoading(false);
     }
@@ -106,13 +109,22 @@ export function CartPage() {
           </div>
         </dl>
         {error && <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-100">{error}</p>}
-        <button
-          onClick={checkout}
-          disabled={loading}
-          className="btn mt-6 w-full"
-        >
-          {loading ? "Redirigiendo…" : "Pagar"}
-        </button>
+        {session || authLoading ? (
+          <button
+            onClick={checkout}
+            disabled={loading || authLoading}
+            className="btn mt-6 w-full"
+          >
+            {loading ? "Redirigiendo…" : "Pagar"}
+          </button>
+        ) : (
+          <>
+            <Link to="/entrar?volver=carrito" className="btn mt-6 w-full">
+              Entrar para pagar
+            </Link>
+            <p className="mt-3 text-center text-sm">Necesitas una cuenta para comprar. Si no tienes, créala ahí mismo.</p>
+          </>
+        )}
         <p className="mt-3 text-center text-sm text-muted">Pago seguro con Stripe. Tarjeta y OXXO.</p>
       </aside>
     </div>

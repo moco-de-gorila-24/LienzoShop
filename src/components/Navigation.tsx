@@ -9,6 +9,7 @@ const ICONS: Record<string, string> = {
   taza: "M5 5h11v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5Z M16 8h2a3 3 0 0 1 0 7h-2",
   carrito: "M5 8h14l1 12H4L5 8Z M9 11V7a3 3 0 0 1 6 0v4",
   cuenta: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z M4 21a8 8 0 0 1 16 0",
+  admin: "M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 5v4 M9 15v4",
   // Any product without its own icon
   otro: "M4 8l8-4 8 4v8l-8 4-8-4V8Z M4 8l8 4 8-4 M12 12v8",
 };
@@ -26,7 +27,7 @@ type Props = { products: Product[] | undefined; loading: boolean };
 /** The same links for the sidebar and the bottom bar. */
 function useLinks(products: Product[] | undefined) {
   const { count } = useCart();
-  const { session } = useAuth();
+  const { session, isAdmin } = useAuth();
   const { pathname, search } = useLocation();
 
   const inCatalog = pathname === "/" || pathname.startsWith("/diseno/");
@@ -43,7 +44,8 @@ function useLinks(products: Product[] | undefined) {
     })),
     others: [
       { to: "/carrito", icon: "carrito", text: "Carrito", active: pathname === "/carrito", label: `Carrito, ${count} artículos`, count },
-      { to: account, icon: "cuenta", text: session ? "Mi cuenta" : "Entrar", active: pathname === account },
+      { to: account, icon: "cuenta", text: session ? "Mi cuenta" : "Entrar", active: pathname.startsWith(account) },
+      ...(isAdmin ? [{ to: "/admin", icon: "admin", text: "Administrar", active: pathname.startsWith("/admin") }] : []),
     ],
   };
 }

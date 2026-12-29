@@ -29,7 +29,7 @@ export type ProductSize = {
   extra_cents: number;
 };
 
-export type OrderStatus = "pending" | "paid" | "fulfilled" | "cancelled" | "refunded";
+export type OrderStatus = "pending" | "processing" | "paid" | "fulfilled" | "cancelled" | "refunded";
 
 export type OrderItem = {
   product_name: string;
@@ -42,6 +42,13 @@ export type OrderItem = {
   quantity: number;
 };
 
+/** As Stripe collected it when paying. */
+export type ShippingAddress = {
+  name: string | null;
+  phone?: string | null;
+  address: { line1: string | null; line2: string | null; city: string | null; state: string | null; postal_code: string | null } | null;
+};
+
 export type Order = {
   id: string;
   status: OrderStatus;
@@ -51,8 +58,38 @@ export type Order = {
   shipping_cents: number;
   total_cents: number;
   created_at: string;
+  /** Only in the customer's own history. */
+  shipping_address?: ShippingAddress | null;
+  shipping_carrier?: string | null;
+  tracking_number?: string | null;
   order_items: OrderItem[];
 };
+
+// The admin panel also sees what is hidden from the store.
+export type AdminOrder = Order & { shipped_email_at: string | null };
+export type AdminDesign = Design & { is_active: boolean; position: number };
+export type AdminProduct = Product & { is_active: boolean };
+export type AdminColor = ProductColor & { is_active: boolean; position: number };
+export type AdminSize = ProductSize & { is_active: boolean; position: number };
+
+export type Profile = { full_name: string | null; phone: string | null; created_at: string };
+
+export type Address = {
+  id: string;
+  recipient: string;
+  /** 10 digits */
+  phone: string;
+  street: string;
+  neighborhood: string;
+  details: string;
+  postal_code: string;
+  city: string;
+  state: string;
+  is_default: boolean;
+};
+
+/** What Stripe tells us about a saved card. */
+export type Card = { id: string; brand: string; last4: string; exp_month: number; exp_year: number };
 
 export type CartItem = {
   key: string; // designId|colorId|size

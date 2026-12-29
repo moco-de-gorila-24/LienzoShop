@@ -1,6 +1,7 @@
-// Creates a pending order from the cart and returns a Stripe Checkout URL.
+// Creates a pending order from the cart and returns a Stripe Checkout URL. Only for signed-in customers.
 // Prices always come from the database, never from the browser.
 import { admin, corsHeaders, json, requireEnv, stripe } from "../_shared/clients.ts";
+import { getStripeCustomer, getUser, syncDefaultAddress } from "../_shared/customer.ts";
 import { sizeLabel } from "../_shared/format.ts";
 
 // The color belongs to a product (shirt, mug…), so it also says which product this is.
@@ -22,6 +23,7 @@ function parseCart(body: unknown): CartLine[] | null {
   if (!Array.isArray(items) || items.length === 0 || items.length > 50) return null;
   const merged = new Map<string, CartLine>();
   for (const item of items) {
+    if (typeof item !== "object" || item === null) return null;
     const { designId, colorId, size, quantity } = item as Partial<CartLine>;
     if (typeof designId !== "string" || !UUID_RE.test(designId)) return null;
     if (typeof colorId !== "string" || !UUID_RE.test(colorId)) return null;
@@ -32,13 +34,6 @@ function parseCart(body: unknown): CartLine[] | null {
     merged.set(key, { designId, colorId, size, quantity: Math.min(prev + quantity!, MAX_QTY_PER_LINE) });
   }
   return [...merged.values()];
-}
-
-async function getUser(req: Request) {
-  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return null;
-  const { data } = await admin.auth.getUser(token); // fails for the anon key → guest checkout
-  return data.user ?? null;
 }
 
 // Stripe shows product images by URL; only send ones it can actually reach.
@@ -56,6 +51,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
+    const user = await getUser(req);
+    if (!user) return json({ error: "Entra a tu cuenta para pagar." }, 401);
+
     const cart = parseCart(await req.json().catch(() => null));
     if (!cart) return json({ error: "Carrito inválido" }, 400);
 
@@ -90,25 +88,26 @@ Deno.serve(async (req) => {
 
     const subtotal = lines.reduce((sum, l) => sum + l.unit * l.quantity, 0);
     const shipping = subtotal >= FREE_SHIPPING_OVER_CENTS ? 0 : SHIPPING_CENTS;
-    const user = await getUser(req);
 
-    const { data: order, error: orderError } = await admin
-      .from("orders")
-      .insert({
-        user_id: user?.id ?? null,
-        email: user?.email ?? null,
-        currency: CURRENCY,
-        subtotal_cents: subtotal,
-        shipping_cents: shipping,
-        total_cents: subtotal + shipping,
-      })
-      .select("id")
-      .single();
+    const { data: orderId, error: orderError } = await admin.rpc("start_order", {
+      p_user_id: user.id,
+      p_email: user.email ?? null,
+      p_currency: CURRENCY,
+      p_subtotal_cents: subtotal,
+      p_shipping_cents: shipping,
+    });
     if (orderError) throw orderError;
+    if (!orderId) {
+      return json({ error: "Iniciaste muchos pagos seguidos sin terminarlos. Espera una hora e intenta de nuevo." }, 429);
+    }
+
+    const customer = await getStripeCustomer(user);
+    // Only a convenience: without it the customer types the address on Stripe's page.
+    await syncDefaultAddress(user, customer).catch((err) => console.error("Address not sent to Stripe", err));
 
     const { error: itemsError } = await admin.from("order_items").insert(
       lines.map((l) => ({
-        order_id: order.id,
+        order_id: orderId,
         product_name: l.product.name,
         design_id: l.design.id,
         design_name: l.design.name,
@@ -125,10 +124,16 @@ Deno.serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       locale: "es",
-      client_reference_id: order.id,
-      metadata: { order_id: order.id },
-      payment_intent_data: { metadata: { order_id: order.id } },
-      customer_email: user?.email ?? undefined,
+      client_reference_id: orderId,
+      metadata: { order_id: orderId },
+      payment_intent_data: { metadata: { order_id: orderId } },
+      customer,
+      customer_update: { shipping: "auto" },
+      // Offers the saved cards, and a checkbox to save a new one.
+      saved_payment_method_options: {
+        payment_method_save: "enabled",
+        allow_redisplay_filters: ["always", "limited", "unspecified"],
+      },
       line_items: lines.map((l) => ({
         quantity: l.quantity,
         price_data: {
@@ -158,7 +163,7 @@ Deno.serve(async (req) => {
       cancel_url: `${SITE_URL}/carrito`,
     });
 
-    await admin.from("orders").update({ stripe_session_id: session.id }).eq("id", order.id);
+    await admin.from("orders").update({ stripe_session_id: session.id }).eq("id", orderId);
 
     return json({ url: session.url });
   } catch (err) {

@@ -27,7 +27,7 @@ export function Home() {
 
   return (
     <>
-      <div className="mb-8 bajo:mb-5">
+      <div className="mb-14 bajo:mb-10">
         <h1 className="text-4xl leading-none sm:text-5xl bajo:text-4xl">Elige tu diseño</h1>
         <p className={`mt-3 max-w-xl text-lg text-muted bajo:mt-2 ${product ? "" : "invisible"}`}>
           Lo imprimimos para ti en {product?.material ?? "algodón 100%"} y te lo enviamos a todo México.
