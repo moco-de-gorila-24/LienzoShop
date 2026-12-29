@@ -12,6 +12,7 @@ export function formatDate(iso: string): string {
 
 export const statusLabel: Record<OrderStatus, string> = {
   pending: "Pendiente de pago",
+  processing: "Pago en proceso",
   paid: "Pagado",
   fulfilled: "Enviado",
   cancelled: "Cancelado",

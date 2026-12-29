@@ -19,6 +19,7 @@ Navegador (React)
                                    └─ get-order (consulta por session_id)
 Stripe ──► Edge Function stripe-webhook (firma verificada)
               ├─ checkout.session.completed / async_payment_succeeded → "paid" + correo al vendedor y al cliente
+              ├─ checkout.session.completed sin confirmar (OXXO) → "processing"
               ├─ checkout.session.expired / async_payment_failed → "cancelled"
               └─ charge.refunded → "refunded"
 Pedido pasa a "fulfilled" ──► Edge Function order-shipped ─► correo de envío al cliente
@@ -26,6 +27,7 @@ Pedido pasa a "fulfilled" ──► Edge Function order-shipped ─► correo de
 
 Los precios del carrito en el navegador solo se muestran; el servidor siempre los vuelve a leer de la base de datos.
 Cada cliente puede iniciar hasta 10 pagos por hora sin terminarlos (función `start_order`).
+El cliente no ve los pedidos "pending" (se salió sin pagar); sí ve los "processing" como "Pago en proceso".
 Los montos se guardan en centavos (MXN).
 
 ## Estructura

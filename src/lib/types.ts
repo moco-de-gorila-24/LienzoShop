@@ -29,7 +29,7 @@ export type ProductSize = {
   extra_cents: number;
 };
 
-export type OrderStatus = "pending" | "paid" | "fulfilled" | "cancelled" | "refunded";
+export type OrderStatus = "pending" | "processing" | "paid" | "fulfilled" | "cancelled" | "refunded";
 
 export type OrderItem = {
   product_name: string;

@@ -45,7 +45,12 @@ export function CheckoutSuccess() {
       <h1 className="text-4xl sm:text-5xl">¡Gracias por tu compra!</h1>
       {order?.status === "pending" && (
         <p className="mt-3 text-lg text-muted">
-          Estamos confirmando tu pago. Si pagaste en OXXO, el pedido se confirmará cuando se acredite el pago.
+          Estamos confirmando tu pago.
+        </p>
+      )}
+      {order?.status === "processing" && (
+        <p className="mt-3 text-lg text-muted">
+          Tu pago está en proceso. Si elegiste OXXO, paga tu ficha en la tienda: prepararemos el pedido cuando se confirme.
         </p>
       )}
       {order?.status === "paid" && (

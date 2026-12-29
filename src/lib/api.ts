@@ -37,13 +37,13 @@ export async function fetchProducts(): Promise<ProductOptions[]> {
   }));
 }
 
-/** Leaves out purchases that were never paid. The user is explicit because an admin may read every order. */
+/** Leaves out checkouts the customer never completed. The user is explicit because an admin may read every order. */
 export async function fetchMyOrders(userId: string): Promise<Order[]> {
   const { data, error } = await supabase
     .from("orders")
     .select(`${ORDER_FIELDS}, shipping_address`)
     .eq("user_id", userId)
-    .or("status.in.(paid,fulfilled,refunded),and(status.eq.cancelled,stripe_payment_intent_id.not.is.null)")
+    .or("status.in.(processing,paid,fulfilled,refunded),and(status.eq.cancelled,stripe_payment_intent_id.not.is.null)")
     .order("created_at", { ascending: false })
     .returns<Order[]>();
   if (error) throw error;

@@ -5,6 +5,7 @@ const orderNumber = (order: Order) => `Pedido #${order.id.slice(0, 8).toUpperCas
 
 const STATUS_STYLE: Record<OrderStatus, string> = {
   pending: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+  processing: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
   paid: "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200",
   fulfilled: "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200",
   cancelled: "bg-fondo text-ink",
@@ -12,6 +13,7 @@ const STATUS_STYLE: Record<OrderStatus, string> = {
 };
 
 const STATUS_HELP: Partial<Record<OrderStatus, string>> = {
+  processing: "Tu pago aún no se confirma. Si elegiste OXXO, puede tardar en reflejarse después de que pagues en la tienda.",
   paid: "Recibimos tu pago y estamos preparando tu pedido.",
   fulfilled: "Tu pedido ya va en camino.",
   cancelled: "Este pedido se canceló.",

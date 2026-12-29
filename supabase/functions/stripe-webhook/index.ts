@@ -7,23 +7,42 @@ import { notifyReceipt, notifySale, ORDER_EMAIL_FIELDS, type PaidOrder } from ".
 const WEBHOOK_SECRET = requireEnv("STRIPE_WEBHOOK_SECRET");
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
-async function markPaid(session: Stripe.Checkout.Session) {
-  const orderId = session.metadata?.order_id;
-  if (!orderId) return;
+const paymentIntentId = (session: Stripe.Checkout.Session) =>
+  typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null;
+
+function shippingAddress(session: Stripe.Checkout.Session) {
   // Newer API versions moved shipping details under collected_information.
   // deno-lint-ignore no-explicit-any
   const s = session as any;
   const shipping = s.collected_information?.shipping_details ?? s.shipping_details ?? null;
+  return shipping ? { ...shipping, phone: session.customer_details?.phone ?? null } : null;
+}
+
+/** The customer finished, but the money isn't confirmed yet (OXXO). From here on they see the order. */
+async function markProcessing(session: Stripe.Checkout.Session) {
+  const orderId = session.metadata?.order_id;
+  if (!orderId) return;
+  const { error } = await admin
+    .from("orders")
+    .update({
+      status: "processing",
+      stripe_payment_intent_id: paymentIntentId(session),
+      shipping_address: shippingAddress(session),
+    })
+    .eq("id", orderId)
+    .eq("status", "pending"); // events can arrive out of order: never step back from "paid"
+  if (error) throw error;
+}
+
+async function markPaid(session: Stripe.Checkout.Session) {
+  const orderId = session.metadata?.order_id;
+  if (!orderId) return;
 
   const { data: justPaid, error } = await admin.rpc("mark_order_paid", {
     p_order_id: orderId,
-    p_payment_intent: typeof session.payment_intent === "string"
-      ? session.payment_intent
-      : session.payment_intent?.id ?? null,
+    p_payment_intent: paymentIntentId(session),
     p_email: session.customer_details?.email ?? null,
-    p_shipping_address: shipping
-      ? { ...shipping, phone: session.customer_details?.phone ?? null }
-      : null,
+    p_shipping_address: shippingAddress(session),
     p_shipping_cents: session.shipping_cost?.amount_total ?? null,
     p_total_cents: session.amount_total ?? null,
   });
@@ -47,7 +66,7 @@ async function cancel(session: Stripe.Checkout.Session) {
     .from("orders")
     .update({ status: "cancelled" })
     .eq("id", orderId)
-    .eq("status", "pending");
+    .in("status", ["pending", "processing"]);
   if (error) throw error;
 }
 
@@ -75,6 +94,7 @@ Deno.serve(async (req) => {
         // Card payments are paid now; OXXO and other delayed methods arrive later
         // as async_payment_succeeded.
         if (event.data.object.payment_status === "paid") await markPaid(event.data.object);
+        else await markProcessing(event.data.object);
         break;
       case "checkout.session.async_payment_succeeded":
         await markPaid(event.data.object);
