@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { formatDate, formatMoney, sizeLabel, statusLabel } from "../lib/format";
 import type { Order, OrderItem, OrderStatus } from "../lib/types";
 
-const orderNumber = (order: Order) => `Pedido #${order.id.slice(0, 8).toUpperCase()}`;
+export const orderNumber = (order: Order) => `Pedido #${order.id.slice(0, 8).toUpperCase()}`;
 
 const STATUS_STYLE: Record<OrderStatus, string> = {
   pending: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
@@ -37,7 +38,7 @@ function Thumbnail({ item }: { item: OrderItem }) {
   );
 }
 
-function OrderDetails({ order }: { order: Order }) {
+function OrderDetails({ order, art }: { order: Order; art?: boolean }) {
   const shipping = order.shipping_address;
   const address = shipping?.address;
   return (
@@ -51,6 +52,11 @@ function OrderDetails({ order }: { order: Order }) {
               <p className="text-sm text-muted">
                 {item.color_name} · {sizeLabel(item.size)} · {item.quantity} {item.quantity === 1 ? "pieza" : "piezas"}
               </p>
+              {art && (
+                <a href={item.design_image_url} target="_blank" rel="noreferrer" className="text-link text-sm">
+                  Abrir arte<span className="sr-only"> de {item.design_name}</span>
+                </a>
+              )}
             </div>
             <span>{formatMoney(item.unit_price_cents * item.quantity)}</span>
           </li>
@@ -95,14 +101,23 @@ export function OrderSummary({ order }: { order: Order }) {
   );
 }
 
-/** One row of the order history. It opens to show the details. */
-export function OrderCard({ order, open }: { order: Order; open: boolean }) {
+type OrderCardProps = {
+  order: Order;
+  open: boolean;
+  /** For the admin panel: who bought it, and what to do with the order instead of the help for the customer. */
+  who?: string;
+  children?: ReactNode;
+};
+
+/** One row of a list of orders. It opens to show the details. */
+export function OrderCard({ order, open, who, children }: OrderCardProps) {
   const pieces = order.order_items.reduce((n, i) => n + i.quantity, 0);
   return (
     <details open={open} className="group rounded-3xl border border-line bg-surface">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-lg font-extrabold">{orderNumber(order)}</h3>
+          {who && <p className="truncate">{who}</p>}
           <p className="text-sm text-muted">
             {formatDate(order.created_at)} · {pieces} {pieces === 1 ? "pieza" : "piezas"} · {formatMoney(order.total_cents)}
           </p>
@@ -113,8 +128,15 @@ export function OrderCard({ order, open }: { order: Order; open: boolean }) {
         </svg>
       </summary>
       <div className="border-t border-line px-4 pt-3 pb-5 sm:px-6">
-        {STATUS_HELP[order.status] && <p className="text-muted">{STATUS_HELP[order.status]}</p>}
-        <OrderDetails order={order} />
+        {!children && (
+          <>
+            {STATUS_HELP[order.status] && <p className="text-muted">{STATUS_HELP[order.status]}</p>}
+            {order.shipping_carrier && <p>Paquetería: {order.shipping_carrier}</p>}
+            {order.tracking_number && <p className="break-all">Número de guía: {order.tracking_number}</p>}
+          </>
+        )}
+        <OrderDetails order={order} art={!!children} />
+        {children}
       </div>
     </details>
   );

@@ -36,10 +36,12 @@ Los montos se guardan en centavos (MXN).
 src/                      React
   pages/                  Home (diseños), DesignPage (personalizador), CartPage, CheckoutSuccess, Login, Account
   pages/account/          Secciones de Mi cuenta: pedidos, datos, direcciones y tarjetas
+  pages/admin/            Panel de administración: pedidos, diseños y productos
   components/ProductMockup  Vista previa: foto del producto teñida del color elegido + diseño
   components/Navigation   Toda la navegación: barra lateral en PC, barra inferior en teléfono
   context/                Carrito (localStorage) y sesión
   lib/api.ts              Consultas a Supabase y llamadas a Edge Functions
+  lib/admin.ts            Lo que solo puede hacer un admin
 supabase/
   migrations/             Esquema (products, designs, product_colors, product_sizes, orders), RLS, bucket "designs"
   seed.sql                12 diseños, y los colores y tallas de cada producto, de prueba
@@ -89,12 +91,10 @@ En local usa las claves públicas de prueba de Cloudflare, que siempre aprueban.
 Las tarjetas las guarda Stripe, ligadas a `profiles.stripe_customer_id`: aquí nunca se escriben ni se almacenan.
 La dirección principal se copia a Stripe al pagar, para que aparezca ya escrita.
 
-### Marcar un pedido como enviado
+### Correos al cliente
 
-En Studio → Table Editor → `orders`, llena si quieres `shipping_carrier` (paquetería) y `tracking_number` (guía), y cambia `status` a `fulfilled`.
-El cliente recibe el correo de envío una sola vez. Llena la guía antes o al mismo tiempo que el estado: después ya no se incluye.
-
-En local, los correos del cliente (compra y envío) llegan a Mailpit, http://127.0.0.1:54324. El de venta para ti sí sale por Resend.
+El de compra sale al confirmarse el pago; el de envío, cuando el pedido se marca como enviado. Cada uno sale una sola vez.
+En local llegan a Mailpit, http://127.0.0.1:54324. El de venta para ti sí sale por Resend.
 
 ### Hacerte admin
 
@@ -103,14 +103,12 @@ Crea tu cuenta en la tienda y luego, en Studio (http://127.0.0.1:54323) → SQL:
 update public.profiles set is_admin = true
 where id = (select id from auth.users where email = 'tu@correo.com');
 ```
-Un admin puede crear y editar productos, diseños, colores, tallas y pedidos (por RLS).
+Cierra y abre la tienda: aparece **Administrar** (`/admin`). Los permisos los revisa la base de datos (RLS), no el navegador.
 
-### Agregar un diseño
-
-1. Sube el arte (PNG con fondo transparente o SVG, cuadrado) al bucket `designs` en Studio → Storage.
-2. Copia su URL pública e inserta una fila en `designs` con `name`, `slug`, `image_url` y `price_cents`.
-
-El diseño aparece solo en todos los productos.
+- **Pedidos:** qué falta por enviar, con la dirección, el arte para imprimir y los datos de contacto. Al marcarlo como enviado, con su guía si la tienes, el cliente recibe un correo.
+  Los reembolsos se hacen en Stripe y el pedido se actualiza solo.
+- **Diseños:** agregar, editar y ocultar. El arte debe ser cuadrado y con fondo transparente (PNG, WebP o SVG).
+- **Productos:** precios, y qué colores y tallas se venden.
 
 ### Agregar otro producto (por ejemplo, bolsas)
 
@@ -160,10 +158,9 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
 
 ## Pendientes conocidos
 
-- No se lleva inventario de camisetas ni tazas lisas: si se acaba un color o talla, desactívalo (`is_active = false`).
+- No se lleva inventario de camisetas ni tazas lisas: si se acaba un color o talla, apágalo en Administrar → Productos.
 - La vista previa usa fotos de archivo, no los productos que se venden. Para usar las propias, reemplaza las dos capas de `public/camiseta/` y `public/taza/`:
   `*-forma.webp` (silueta) y `camiseta-tela.webp` / `taza-luz.webp` (luces y sombras, con transparencia).
-- No hay panel de administración todavía: se administra desde Supabase Studio.
 
 ## Créditos
 

@@ -6,9 +6,10 @@ import { BottomBar, Sidebar } from "./Navigation";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Layout() {
-  const options = useAsync(fetchProducts, []);
+  const { key, pathname } = useLocation();
+  // Again when leaving the admin panel, where they may have changed.
+  const options = useAsync(fetchProducts, [pathname.startsWith("/admin")]);
   const products = options.data?.map((o) => o.product);
-  const { key } = useLocation();
   const navigationType = useNavigationType();
 
   // The navigation is always at hand, so links get clicked from halfway down a page. "Back" keeps the browser's position.

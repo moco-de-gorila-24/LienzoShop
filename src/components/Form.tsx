@@ -21,6 +21,17 @@ export function Notice({ children }: { children: ReactNode }) {
   );
 }
 
+/** On or off, saved right away. */
+export function Switch({ on, label, onChange, disabled }: { on: boolean; label: string; onChange: () => void; disabled: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} title={label} disabled={disabled} onClick={onChange} className="grid min-h-11 place-items-center">
+      <span className={`flex h-7 w-12 items-center rounded-full border-2 px-0.5 transition-colors ${on ? "border-rosa bg-rosa" : "border-muted"}`}>
+        <span className={`h-5 w-5 rounded-full transition-transform ${on ? "translate-x-5 bg-white" : "bg-muted"}`} />
+      </span>
+    </button>
+  );
+}
+
 /** Asks once more before deleting. `what` completes the label for screen readers. */
 export function DeleteButton({ what, onConfirm, disabled }: { what: string; onConfirm: () => void; disabled: boolean }) {
   const [asking, setAsking] = useState(false);

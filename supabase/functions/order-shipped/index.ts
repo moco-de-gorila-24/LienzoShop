@@ -1,12 +1,13 @@
 // Emails the customer that their order is on its way. The database calls it when an order becomes
-// 'fulfilled' (see the orders_shipped trigger). Deployed with verify_jwt = false: calling it from
+// 'fulfilled' (see the orders_shipped trigger), and the admin panel to retry. Deployed with verify_jwt = false: calling it from
 // outside does nothing, because it only emails the buyer of an order that was really shipped, once.
-import { admin, json } from "../_shared/clients.ts";
+import { admin, corsHeaders, json } from "../_shared/clients.ts";
 import { notifyShipped, ORDER_EMAIL_FIELDS, type ShippedOrder } from "../_shared/notify.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const orderId = (await req.json().catch(() => null))?.order_id;
   if (typeof orderId !== "string" || !UUID_RE.test(orderId)) return json({ error: "order_id inválido" }, 400);
