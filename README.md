@@ -124,7 +124,7 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    ```sh
    npx supabase login
    npx supabase link --project-ref <ref>
-   npx supabase db push
+   npx supabase db push --remote --include-seed   # --include-seed (catálogo de prueba): solo la primera vez
    ```
 2. Secretos y funciones:
    ```sh
