@@ -2,7 +2,7 @@
 // authenticity comes from the Stripe signature, checked below.
 import Stripe from "npm:stripe@^18";
 import { admin, requireEnv, stripe } from "../_shared/clients.ts";
-import { notifySale, type PaidOrder } from "../_shared/notify.ts";
+import { notifyReceipt, notifySale, ORDER_EMAIL_FIELDS, type PaidOrder } from "../_shared/notify.ts";
 
 const WEBHOOK_SECRET = requireEnv("STRIPE_WEBHOOK_SECRET");
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
@@ -33,14 +33,11 @@ async function markPaid(session: Stripe.Checkout.Session) {
 
   const { data: order, error: orderError } = await admin
     .from("orders")
-    .select(
-      "id, email, currency, subtotal_cents, shipping_cents, total_cents, shipping_address, " +
-        "order_items(product_name, design_name, color_name, size, unit_price_cents, quantity)",
-    )
+    .select(ORDER_EMAIL_FIELDS)
     .eq("id", orderId)
     .single<PaidOrder>();
-  if (orderError) console.error(`Sale email for order ${orderId} failed`, orderError);
-  else await notifySale(order);
+  if (orderError) console.error(`Emails for order ${orderId} failed`, orderError);
+  else await Promise.all([notifySale(order), notifyReceipt(order)]);
 }
 
 async function cancel(session: Stripe.Checkout.Session) {

@@ -18,9 +18,10 @@ Navegador (React)
   └─ redirige a Stripe ─► paga ─► vuelve a /checkout/exito
                                    └─ get-order (consulta por session_id)
 Stripe ──► Edge Function stripe-webhook (firma verificada)
-              ├─ checkout.session.completed / async_payment_succeeded → "paid" + correo al vendedor (Resend)
+              ├─ checkout.session.completed / async_payment_succeeded → "paid" + correo al vendedor y al cliente
               ├─ checkout.session.expired / async_payment_failed → "cancelled"
               └─ charge.refunded → "refunded"
+Pedido pasa a "fulfilled" ──► Edge Function order-shipped ─► correo de envío al cliente
 ```
 
 Los precios del carrito en el navegador solo se muestran; el servidor siempre los vuelve a leer de la base de datos.
@@ -41,7 +42,7 @@ supabase/
   migrations/             Esquema (products, designs, product_colors, product_sizes, orders), RLS, bucket "designs"
   seed.sql                12 diseños, y los colores y tallas de cada producto, de prueba
 public/designs/           SVG de los diseños de prueba
-  functions/              create-checkout-session, stripe-webhook, get-order, cards
+  functions/              create-checkout-session, stripe-webhook, get-order, cards, order-shipped
 ```
 
 ## Requisitos
@@ -86,6 +87,13 @@ En local usa las claves públicas de prueba de Cloudflare, que siempre aprueban.
 Las tarjetas las guarda Stripe, ligadas a `profiles.stripe_customer_id`: aquí nunca se escriben ni se almacenan.
 La dirección principal se copia a Stripe al pagar, para que aparezca ya escrita.
 
+### Marcar un pedido como enviado
+
+En Studio → Table Editor → `orders`, llena si quieres `shipping_carrier` (paquetería) y `tracking_number` (guía), y cambia `status` a `fulfilled`.
+El cliente recibe el correo de envío una sola vez. Llena la guía antes o al mismo tiempo que el estado: después ya no se incluye.
+
+En local, los correos del cliente (compra y envío) llegan a Mailpit, http://127.0.0.1:54324. El de venta para ti sí sale por Resend.
+
 ### Hacerte admin
 
 Crea tu cuenta en la tienda y luego, en Studio (http://127.0.0.1:54323) → SQL:
@@ -121,11 +129,17 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
 2. Secretos y funciones:
    ```sh
    npx supabase secrets set STRIPE_SECRET_KEY=sk_live_... SITE_URL=https://tu-dominio.com
-   npx supabase secrets set RESEND_API_KEY=re_... SELLER_EMAIL=tu@correo.com
+   npx supabase secrets set RESEND_API_KEY=re_... SELLER_EMAIL=tu@correo.com EMAIL_FROM="LienzoShop <ventas@tu-dominio.com>"
    npx supabase functions deploy create-checkout-session
    npx supabase functions deploy get-order
    npx supabase functions deploy cards
    npx supabase functions deploy stripe-webhook --no-verify-jwt
+   npx supabase functions deploy order-shipped --no-verify-jwt
+   ```
+   Para que los clientes reciban sus correos, verifica tu dominio en Resend y úsalo en `EMAIL_FROM`.
+   Para el correo de envío, guarda la URL del proyecto en el SQL Editor:
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co', 'project_url');
    ```
 3. En Stripe → Developers → Webhooks, agrega el endpoint
    `https://<ref>.supabase.co/functions/v1/stripe-webhook` con los eventos
@@ -148,7 +162,6 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
 - La vista previa usa fotos de archivo, no los productos que se venden. Para usar las propias, reemplaza las dos capas de `public/camiseta/` y `public/taza/`:
   `*-forma.webp` (silueta) y `camiseta-tela.webp` / `taza-luz.webp` (luces y sombras, con transparencia).
 - No hay panel de administración todavía: se administra desde Supabase Studio.
-- El comprador todavía no recibe correo de la tienda (Stripe puede enviar recibos: Settings → Emails).
 
 ## Créditos
 

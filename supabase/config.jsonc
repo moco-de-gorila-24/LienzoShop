@@ -476,6 +476,10 @@
     // Stripe does not send a Supabase JWT; the webhook verifies the Stripe signature instead.
     "stripe-webhook": {
       "verify_jwt": false
+    },
+    // Called by the database, which has no JWT; it only ever emails the buyer of a shipped order, once.
+    "order-shipped": {
+      "verify_jwt": false
     }
   },
 
