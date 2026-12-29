@@ -24,6 +24,7 @@ Stripe ──► Edge Function stripe-webhook (firma verificada)
 ```
 
 Los precios del carrito en el navegador solo se muestran; el servidor siempre los vuelve a leer de la base de datos.
+Cada cliente puede iniciar hasta 10 pagos por hora sin terminarlos (función `start_order`).
 Los montos se guardan en centavos (MXN).
 
 ## Estructura
