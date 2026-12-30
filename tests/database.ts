@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // An in-memory Postgres with the project's real migrations and seed, plus the little of Supabase they rely on.
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";

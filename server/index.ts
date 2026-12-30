@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // The API with its real connections. Used by Vercel (api/index.ts) and by `npm run dev` (vite.config.ts).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createApp } from "./app.js";
