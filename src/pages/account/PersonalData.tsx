@@ -9,19 +9,19 @@ import { useCustomer } from "../Account";
 
 export function PersonalData() {
   const { id, email } = useCustomer();
-  const profile = useAsync(() => fetchProfile(id), [id]);
+  const profile = useAsync(() => fetchProfile(), [id]);
 
   return (
     <section>
       <h2 className="sr-only">Mis datos</h2>
       {profile.loading && <Loading />}
       {profile.error && <ErrorMessage error={profile.error} />}
-      {profile.data && <ProfileForm userId={id} email={email ?? ""} profile={profile.data} />}
+      {profile.data && <ProfileForm email={email ?? ""} profile={profile.data} />}
     </section>
   );
 }
 
-function ProfileForm({ userId, email, profile }: { userId: string; email: string; profile: Profile }) {
+function ProfileForm({ email, profile }: { email: string; profile: Profile }) {
   const [name, setName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(formatPhone(profile.phone ?? ""));
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
@@ -34,7 +34,7 @@ function ProfileForm({ userId, email, profile }: { userId: string; email: string
     setStatus("saving");
     setError(null);
     try {
-      await saveProfile(userId, { full_name: name.trim(), phone: digits });
+      await saveProfile({ full_name: name.trim(), phone: digits });
       setPhone(formatPhone(digits ?? ""));
       setStatus("saved");
     } catch (e) {

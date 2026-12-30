@@ -1,44 +1,29 @@
 import { functionError } from "./api";
+import { apiOr } from "./http";
 import { supabase } from "./supabase";
 import type { Address, Card, Profile } from "./types";
 
-export async function fetchProfile(userId: string): Promise<Profile> {
-  const { data, error } = await supabase.from("profiles").select("full_name, phone, created_at").eq("id", userId).single();
-  if (error) throw new Error("No pudimos cargar tus datos. Intenta de nuevo.");
-  return data;
+export const fetchProfile = () => apiOr<Profile>("No pudimos cargar tus datos. Intenta de nuevo.", "/me");
+
+export async function saveProfile(profile: { full_name: string; phone: string | null }): Promise<void> {
+  await apiOr("No se guardaron tus datos. Intenta de nuevo.", "/me", "PATCH", profile);
 }
 
-export async function saveProfile(userId: string, profile: { full_name: string; phone: string | null }): Promise<void> {
-  const { error } = await supabase.from("profiles").update(profile).eq("id", userId);
-  if (error) throw new Error("No se guardaron tus datos. Intenta de nuevo.");
-}
-
-export async function fetchAddresses(): Promise<Address[]> {
-  const { data, error } = await supabase
-    .from("addresses")
-    .select("id, recipient, phone, street, neighborhood, details, postal_code, city, state, is_default")
-    .order("is_default", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (error) throw new Error("No pudimos cargar tus direcciones. Intenta de nuevo.");
-  return data;
-}
+export const fetchAddresses = () => apiOr<Address[]>("No pudimos cargar tus direcciones. Intenta de nuevo.", "/addresses");
 
 /** Without an id it creates a new address. The database keeps exactly one default. */
 export async function saveAddress({ id, ...address }: Omit<Address, "id" | "is_default"> & { id?: string }): Promise<void> {
-  const { error } = id
-    ? await supabase.from("addresses").update(address).eq("id", id)
-    : await supabase.from("addresses").insert(address);
-  if (error) throw new Error("No se guardó la dirección. Revisa los datos e intenta de nuevo.");
+  const message = "No se guardó la dirección. Revisa los datos e intenta de nuevo.";
+  if (id) await apiOr(message, `/addresses/${id}`, "PATCH", address);
+  else await apiOr(message, "/addresses", "POST", address);
 }
 
 export async function makeDefaultAddress(id: string): Promise<void> {
-  const { error } = await supabase.from("addresses").update({ is_default: true }).eq("id", id);
-  if (error) throw new Error("No se pudo cambiar la dirección principal. Intenta de nuevo.");
+  await apiOr("No se pudo cambiar la dirección principal. Intenta de nuevo.", `/addresses/${id}/default`, "POST");
 }
 
 export async function removeAddress(id: string): Promise<void> {
-  const { error } = await supabase.from("addresses").delete().eq("id", id);
-  if (error) throw new Error("No se eliminó la dirección. Intenta de nuevo.");
+  await apiOr("No se eliminó la dirección. Intenta de nuevo.", `/addresses/${id}`, "DELETE");
 }
 
 export async function fetchCards(): Promise<Card[]> {

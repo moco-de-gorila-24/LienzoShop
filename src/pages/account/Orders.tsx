@@ -7,7 +7,7 @@ import { useCustomer } from "../Account";
 
 export function Orders() {
   const { id } = useCustomer();
-  const orders = useAsync(() => fetchMyOrders(id), [id]);
+  const orders = useAsync(() => fetchMyOrders(), [id]);
 
   return (
     <section>

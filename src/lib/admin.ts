@@ -1,61 +1,44 @@
-// What only an admin can do. The browser never decides who is one: Row Level Security does.
+// What only an admin can do. The browser never decides who is one: the API and Row Level Security do.
 import { functionError } from "./api";
+import { ApiError, api, apiOr } from "./http";
 import { supabase } from "./supabase";
 import type { AdminColor, AdminDesign, AdminOrder, AdminProduct, AdminSize } from "./types";
 
-type Result<T> = { data: T[] | null; error: { code?: string; message: string } | null };
-
-/** Without permission, an update isn't an error: it just changes nothing. Both cases end up here. */
-function changedOne<T>({ data, error }: Result<T>, message: string): T {
-  if (error || !data?.length) {
-    if (error) console.error(error);
-    throw new Error(message);
-  }
-  return data[0];
-}
-
 const NOT_SAVED = "No se guardó el cambio. Intenta de nuevo.";
+
+/** Creates or edits something whose name can't be repeated. */
+async function saveUnique(taken: string, ...call: Parameters<typeof api>): Promise<void> {
+  try {
+    await api(...call);
+  } catch (error) {
+    console.error(error);
+    throw new Error(error instanceof ApiError && error.status === 409 ? taken : NOT_SAVED);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Orders
 // ---------------------------------------------------------------------------
 export type OrderView = "por-enviar" | "enviados" | "en-proceso" | "cancelados";
 
-const ORDER_FIELDS =
-  "id, status, email, currency, subtotal_cents, shipping_cents, total_cents, created_at, shipping_address, " +
-  "shipping_carrier, tracking_number, shipped_email_at, " +
-  "order_items(product_name, design_name, design_image_url, color_name, color_hex, size, unit_price_cents, quantity)";
-
-export async function fetchOrders(view: OrderView, limit: number): Promise<{ orders: AdminOrder[]; total: number }> {
-  const query = supabase.from("orders").select(ORDER_FIELDS, { count: "exact" });
-  const filtered = {
-    "por-enviar": () => query.eq("status", "paid"),
-    "enviados": () => query.eq("status", "fulfilled"),
-    "en-proceso": () => query.eq("status", "processing"),
-    // Checkouts nobody completed also end up cancelled: those aren't orders.
-    "cancelados": () => query.or("status.eq.refunded,and(status.eq.cancelled,stripe_payment_intent_id.not.is.null)"),
-  }[view]();
-  const { data, count, error } = await filtered
-    // What has waited longest to be shipped goes first.
-    .order("created_at", { ascending: view === "por-enviar" })
-    .limit(limit)
-    .returns<AdminOrder[]>();
-  if (error) throw new Error("No pudimos cargar los pedidos. Intenta de nuevo.");
-  return { orders: data, total: count ?? data.length };
-}
+export const fetchOrders = (view: OrderView, limit: number) =>
+  apiOr<{ orders: AdminOrder[]; total: number }>(
+    "No pudimos cargar los pedidos. Intenta de nuevo.",
+    `/admin/orders?view=${view}&limit=${limit}`,
+  );
 
 export type Tracking = { shipping_carrier: string | null; tracking_number: string | null };
 
 /** The database emails the customer when the status changes. */
 export async function shipOrder(id: string, tracking: Tracking): Promise<void> {
-  changedOne(
-    await supabase.from("orders").update({ ...tracking, status: "fulfilled" }).eq("id", id).eq("status", "paid").select("id"),
+  await apiOr(
     "No se marcó como enviado. Puede que el pedido ya haya cambiado: recarga la página.",
+    `/admin/orders/${id}/ship`, "POST", tracking,
   );
 }
 
 export async function saveTracking(id: string, tracking: Tracking): Promise<void> {
-  changedOne(await supabase.from("orders").update(tracking).eq("id", id).eq("status", "fulfilled").select("id"), NOT_SAVED);
+  await apiOr(NOT_SAVED, `/admin/orders/${id}`, "PATCH", tracking);
 }
 
 /** For when the email failed. The function never sends it twice. */
@@ -63,21 +46,15 @@ export async function retryShippedEmail(id: string): Promise<void> {
   const failed = "No se pudo enviar el correo. Intenta más tarde.";
   const { error } = await supabase.functions.invoke("order-shipped", { body: { order_id: id } });
   if (error) throw await functionError(error, failed);
-  const { data } = await supabase.from("orders").select("shipped_email_at").eq("id", id).single();
-  if (!data?.shipped_email_at) throw new Error(failed);
+  const order = await apiOr<Pick<AdminOrder, "shipped_email_at">>(failed, `/admin/orders/${id}`);
+  if (!order.shipped_email_at) throw new Error(failed);
 }
 
 // ---------------------------------------------------------------------------
 // Designs
 // ---------------------------------------------------------------------------
-export async function fetchAllDesigns(): Promise<AdminDesign[]> {
-  const { data, error } = await supabase
-    .from("designs")
-    .select("id, name, slug, description, image_url, price_cents, is_active, position")
-    .order("position");
-  if (error) throw new Error("No pudimos cargar los diseños. Intenta de nuevo.");
-  return data;
-}
+export const fetchAllDesigns = () =>
+  apiOr<AdminDesign[]>("No pudimos cargar los diseños. Intenta de nuevo.", "/admin/designs");
 
 const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/webp": "webp", "image/svg+xml": "svg" };
 export const IMAGE_ACCEPT = Object.keys(IMAGE_TYPES).join(",");
@@ -112,15 +89,18 @@ export async function saveDesign(design: AdminDesign | null, values: DesignValue
     image_url = bucket.getPublicUrl(path).data.publicUrl;
   }
 
-  const result: Result<{ id: string }> = design
-    ? await supabase.from("designs").update({ ...values, image_url }).eq("id", design.id).select("id")
-    : await supabase.from("designs").insert({ ...values, image_url, slug }).select("id");
-  if (path && (result.error || !result.data?.length)) await bucket.remove([path]);
-  changedOne(result, result.error?.code === "23505" ? "Ya hay un diseño con ese nombre. Usa otro." : NOT_SAVED);
+  try {
+    const taken = "Ya hay un diseño con ese nombre. Usa otro.";
+    if (design) await saveUnique(taken, `/admin/designs/${design.id}`, "PATCH", { ...values, image_url });
+    else await saveUnique(taken, "/admin/designs", "POST", { ...values, image_url, slug });
+  } catch (error) {
+    if (path) await bucket.remove([path]);
+    throw error;
+  }
 }
 
 export async function showDesign(id: string, is_active: boolean): Promise<void> {
-  changedOne(await supabase.from("designs").update({ is_active }).eq("id", id).select("id"), NOT_SAVED);
+  await apiOr(NOT_SAVED, `/admin/designs/${id}`, "PATCH", { is_active });
 }
 
 // ---------------------------------------------------------------------------
@@ -128,43 +108,28 @@ export async function showDesign(id: string, is_active: boolean): Promise<void> 
 // ---------------------------------------------------------------------------
 export type CatalogProduct = { product: AdminProduct; colors: AdminColor[]; sizes: AdminSize[] };
 
-export async function fetchCatalog(): Promise<CatalogProduct[]> {
-  const [products, colors, sizes] = await Promise.all([
-    supabase.from("products").select("slug, name, plural, material, price_cents, is_active").order("position"),
-    supabase.from("product_colors").select("id, product, name, hex, is_active, position").order("position"),
-    supabase.from("product_sizes").select("product, code, extra_cents, is_active, position").order("position"),
-  ]);
-  if (products.error || colors.error || sizes.error) throw new Error("No pudimos cargar los productos. Intenta de nuevo.");
-  return products.data.map((product) => ({
-    product,
-    colors: colors.data.filter((c) => c.product === product.slug),
-    sizes: sizes.data.filter((s) => s.product === product.slug),
-  }));
-}
+export const fetchCatalog = () =>
+  apiOr<CatalogProduct[]>("No pudimos cargar los productos. Intenta de nuevo.", "/admin/catalog");
 
 export async function saveProduct(slug: string, values: Partial<Pick<AdminProduct, "price_cents" | "is_active">>): Promise<void> {
-  changedOne(await supabase.from("products").update(values).eq("slug", slug).select("slug"), NOT_SAVED);
+  await apiOr(NOT_SAVED, `/admin/products/${encodeURIComponent(slug)}`, "PATCH", values);
 }
 
 export async function saveColor(id: string, values: Partial<Pick<AdminColor, "name" | "hex" | "is_active">>): Promise<void> {
-  changedOne(await supabase.from("product_colors").update(values).eq("id", id).select("id"), NOT_SAVED);
+  await apiOr(NOT_SAVED, `/admin/colors/${id}`, "PATCH", values);
 }
 
 export async function addColor(values: Pick<AdminColor, "product" | "name" | "hex" | "position">): Promise<void> {
-  changedOne(await supabase.from("product_colors").insert(values).select("id"), NOT_SAVED);
+  await apiOr(NOT_SAVED, "/admin/colors", "POST", values);
 }
 
 export async function saveSize(size: AdminSize, values: Partial<Pick<AdminSize, "extra_cents" | "is_active">>): Promise<void> {
-  changedOne(
-    await supabase.from("product_sizes").update(values).eq("product", size.product).eq("code", size.code).select("code"),
-    NOT_SAVED,
-  );
+  const path = `/admin/sizes/${encodeURIComponent(size.product)}/${encodeURIComponent(size.code)}`;
+  await apiOr(NOT_SAVED, path, "PATCH", values);
 }
 
-export async function addSize(values: Omit<AdminSize, "is_active">): Promise<void> {
-  const result = await supabase.from("product_sizes").insert(values).select("code");
-  changedOne(result, result.error?.code === "23505" ? "Esa talla ya existe." : NOT_SAVED);
-}
+export const addSize = (values: Omit<AdminSize, "is_active">) =>
+  saveUnique("Esa talla ya existe.", "/admin/sizes", "POST", values);
 
 // ---------------------------------------------------------------------------
 // Prices are typed in pesos and stored in cents
