@@ -4,14 +4,12 @@ import { ErrorMessage, Loading } from "../../components/Status";
 import { fetchAddresses, fetchProfile, formatPhone, makeDefaultAddress, parsePhone, removeAddress, saveAddress, STATES } from "../../lib/account";
 import type { Address } from "../../lib/types";
 import { useAsync } from "../../lib/useAsync";
-import { useCustomer } from "../Account";
 
 type Draft = Omit<Address, "id" | "is_default"> & { id?: string };
 
 const EMPTY: Draft = { recipient: "", phone: "", street: "", neighborhood: "", details: "", postal_code: "", city: "", state: "" };
 
 export function Addresses() {
-  const { id: userId } = useCustomer();
   const [version, setVersion] = useState(0);
   const addresses = useAsync(fetchAddresses, [version]);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -34,7 +32,7 @@ export function Addresses() {
 
   const addNew = async () => {
     // Start with the customer's own name and phone; without them the form is just empty.
-    const profile = await fetchProfile(userId).catch(() => null);
+    const profile = await fetchProfile().catch(() => null);
     setDraft({ ...EMPTY, recipient: profile?.full_name ?? "", phone: profile?.phone ?? "" });
   };
 

@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { api } from "../lib/http";
 import { supabase } from "../lib/supabase";
 
 type AuthState = {
   session: Session | null;
   loading: boolean;
-  /** Only decides what to show: the database checks it again. Null while it loads. */
+  /** Only decides what to show: the API and the database check it again. Null while it loads. */
   isAdmin: boolean | null;
   signOut: () => Promise<void>;
 };
@@ -30,9 +31,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    supabase.from("profiles").select("is_admin").eq("id", userId).maybeSingle().then(({ data }) => {
-      if (active) setRole({ userId, isAdmin: data?.is_admin ?? false });
-    });
+    const show = (isAdmin: boolean) => active && setRole({ userId, isAdmin });
+    api<{ is_admin: boolean }>("/me").then((me) => show(me.is_admin), () => show(false));
     return () => {
       active = false;
     };

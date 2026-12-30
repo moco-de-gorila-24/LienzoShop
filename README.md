@@ -9,7 +9,8 @@ Precio = precio del producto (taza: $199) o, si no tiene uno propio, el del dise
 
 ```
 Navegador (React)
-  ├─ lee productos, diseños, colores, tallas ► Supabase (RLS: solo lo activo)
+  ├─ catálogo, Mi cuenta y Administrar ──► API (server/, en Vercel) ─► Drizzle ─► Postgres de Supabase (con RLS)
+  ├─ entra, crea cuenta y sube el arte ───► Supabase (Auth y Storage)
   ├─ "Pagar" (pide entrar a la cuenta) ──► Edge Function create-checkout-session
   │                 ├─ exige sesión iniciada (si no, 401)
   │                 ├─ valida producto, diseño, color, talla y precio en la BD
@@ -40,8 +41,15 @@ src/                      React
   components/ProductMockup  Vista previa: foto del producto teñida del color elegido + diseño
   components/Navigation   Toda la navegación: barra lateral en PC, barra inferior en teléfono
   context/                Carrito (localStorage) y sesión
-  lib/api.ts              Consultas a Supabase y llamadas a Edge Functions
+  lib/http.ts             Llamadas a la API con la sesión del cliente
+  lib/api.ts              Lo que pide la tienda a la API y a las Edge Functions
   lib/admin.ts            Lo que solo puede hacer un admin
+server/                   API con Hono y Drizzle
+  app.ts                  Rutas, permisos y validación de lo que manda el navegador
+  schema.ts               Las tablas para Drizzle: si cambias una migración, cámbialo también aquí
+  db.ts                   Conexión; cada consulta usa el rol del cliente para que RLS siga aplicando
+api/index.ts              Entrada de la API en Vercel
+tests/                    Pruebas de la API y sus permisos, en un Postgres en memoria (npm test)
 supabase/
   migrations/             Esquema (products, designs, product_colors, product_sizes, orders), RLS, bucket "designs"
   seed.sql                12 diseños, y los colores y tallas de cada producto, de prueba
@@ -103,7 +111,7 @@ Crea tu cuenta en la tienda y luego, en Studio (http://127.0.0.1:54323) → SQL:
 update public.profiles set is_admin = true
 where id = (select id from auth.users where email = 'tu@correo.com');
 ```
-Cierra y abre la tienda: aparece **Administrar** (`/admin`). Los permisos los revisa la base de datos (RLS), no el navegador.
+Cierra y abre la tienda: aparece **Administrar** (`/admin`). Los permisos los revisan la API y la base de datos (RLS), no el navegador.
 
 - **Pedidos:** qué falta por enviar, con la dirección, el arte para imprimir y los datos de contacto. Al marcarlo como enviado, con su guía si la tienes, el cliente recibe un correo.
   Los reembolsos se hacen en Stripe y el pedido se actualiza solo.
@@ -124,7 +132,7 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    ```sh
    npx supabase login
    npx supabase link --project-ref <ref>
-   npx supabase db push
+   npx supabase db push --remote --include-seed   # --include-seed (catálogo de prueba): solo la primera vez
    ```
 2. Secretos y funciones:
    ```sh
@@ -154,6 +162,7 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    No uses `supabase config push`: activaría en producción el captcha de prueba, que deja pasar a cualquiera.
 5. Para OXXO u otros métodos, actívalos en Stripe → Settings → Payment methods (Checkout los muestra solo).
 6. Despliega el frontend en Vercel: importa el repositorio y agrega `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_TURNSTILE_SITE_KEY` antes de desplegar.
+   Agrega también `DATABASE_URL`, sin `VITE_` porque es secreta: Supabase → Connect → Transaction pooler, con tu contraseña de la base de datos. La usa la API.
    `vercel.json` ya hace que todas las rutas sirvan `index.html`. Si cambias una variable, vuelve a desplegar: se guardan al compilar.
 
 ## Pendientes conocidos
