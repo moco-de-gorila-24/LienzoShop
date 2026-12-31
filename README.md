@@ -1,6 +1,6 @@
 # LienzoShop
 
-Tienda de **camisetas y tazas personalizadas** con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Auth, Storage, Edge Functions) y **Stripe Checkout**.
+Tienda de **camisetas y tazas personalizadas** con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Storage, Edge Functions) y **Stripe Checkout**.
 
 El cliente elige el **producto**, un **diseño del catálogo**, el **color** y, en camisetas, la **talla**, y ve una vista previa al momento.
 Precio = precio del producto (taza: $199) o, si no tiene uno propio, el del diseño (camisetas) + extra de la talla (por ejemplo, XXG +$30). Se imprime bajo pedido: no se lleva inventario.
@@ -10,9 +10,10 @@ Precio = precio del producto (taza: $199) o, si no tiene uno propio, el del dise
 ```
 Navegador (React)
   ├─ catálogo, Mi cuenta y Administrar ──► API (server/, en Vercel) ─► Drizzle ─► Postgres de Supabase (con RLS)
-  ├─ entra, crea cuenta y sube el arte ───► Supabase (Auth y Storage)
-  ├─ "Pagar" (pide entrar a la cuenta) ──► Edge Function create-checkout-session
-  │                 ├─ exige sesión iniciada (si no, 401)
+  ├─ entra y crea cuenta ─────────────────► API ─► cookie de sesión (HttpOnly)
+  ├─ sube el arte (admin) ────────────────► Storage de Supabase, con un permiso de la API para ese archivo
+  ├─ "Pagar" (pide entrar a la cuenta) ──► API ─► Edge Function create-checkout-session
+  │                 ├─ solo acepta a la API (API_SECRET), que ya revisó la sesión
   │                 ├─ valida producto, diseño, color, talla y precio en la BD
   │                 ├─ crea pedido "pending" + partidas (copia de lo que hay que imprimir)
   │                 └─ crea Checkout Session ──► Stripe
@@ -41,15 +42,16 @@ src/                      React
   components/ProductMockup  Vista previa: foto del producto teñida del color elegido + diseño
   components/Navigation   Toda la navegación: barra lateral en PC, barra inferior en teléfono
   context/                Carrito (localStorage) y sesión
-  lib/http.ts             Llamadas a la API con la sesión del cliente
+  lib/http.ts             Llamadas a la API (el navegador agrega la cookie de sesión)
   lib/api.ts              Lo que pide la tienda a la API y a las Edge Functions
   lib/admin.ts            Lo que solo puede hacer un admin
 server/                   API con Hono y Drizzle
   app.ts                  Rutas, permisos y validación de lo que manda el navegador
+  auth.ts                 Cuentas, sesiones y recuperación de contraseña
   schema.ts               Las tablas para Drizzle: si cambias una migración, cámbialo también aquí
   db.ts                   Conexión; cada consulta usa el rol del cliente para que RLS siga aplicando
 api/index.ts              Entrada de la API en Vercel
-tests/                    Pruebas de la API y sus permisos, en un Postgres en memoria (npm test)
+tests/                    Pruebas de la API, las cuentas y sus permisos, en un Postgres en memoria (npm test)
 supabase/
   migrations/             Esquema (products, designs, product_colors, product_sizes, orders), RLS, bucket "designs"
   seed.sql                12 diseños, y los colores y tallas de cada producto, de prueba
@@ -71,14 +73,15 @@ public/designs/           SVG de los diseños de prueba
    npx supabase start        # imprime API URL y anon key
    npx supabase db reset     # aplica migraciones + seed
    ```
-2. **Variables del frontend:** copia `.env.example` a `.env.local` y pega la URL y la `anon key`.
+2. **Variables del frontend:** copia `.env.example` a `.env.local` y pega la URL, la `anon key` y la `service_role key` (`npx supabase status -o env`).
+   En `API_SECRET` pon un texto largo al azar, por ejemplo el de `node -e "console.log(crypto.randomBytes(32).toString('hex'))"`.
 3. **Stripe:** crea una cuenta en https://dashboard.stripe.com (modo prueba) y copia la *secret key* `sk_test_...`.
 4. **Webhooks en local** (en otra terminal):
    ```sh
    stripe login
    npm run stripe:listen     # imprime whsec_...
    ```
-5. **Variables de las funciones:** copia `supabase/functions/.env.example` a `supabase/functions/.env` y llena `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET`.
+5. **Variables de las funciones:** copia `supabase/functions/.env.example` a `supabase/functions/.env` y llena `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` y `API_SECRET` (el mismo de `.env.local`).
    Para recibir un correo por cada venta, llena también `RESEND_API_KEY` y `SELLER_EMAIL` (el correo de tu cuenta de [Resend](https://resend.com)).
 6. **Funciones y frontend** (dos terminales más):
    ```sh
@@ -90,10 +93,16 @@ public/designs/           SVG de los diseños de prueba
 ### Cuentas
 
 Los clientes entran con correo y contraseña (mínimo 8 caracteres, con letras y números), y la cuenta se crea sin confirmar el correo.
-Si olvidan la contraseña, en `/recuperar` piden un enlace por correo para poner otra. Es el único correo que envía el inicio de sesión.
+Si olvidan la contraseña, en `/recuperar` piden un enlace por correo para poner otra. Es el único correo que envía la API.
 En local no sale a internet: llega a Mailpit, http://127.0.0.1:54324
 
-Un captcha (Cloudflare Turnstile) evita que un programa adivine contraseñas. Supabase lo exige al entrar, crear cuenta y recuperar la contraseña.
+Todo esto lo hace la API (`server/auth.ts`), sin Supabase Auth. Las cuentas y sesiones están en el esquema `private` de la base de datos, que Supabase no publica:
+
+- La contraseña se guarda con bcrypt. De cada sesión y enlace solo se guarda el hash, así que leer la tabla no sirve para entrar.
+- La sesión es una cookie `HttpOnly` que JavaScript no puede leer. Dura 30 días y se renueva con el uso. Cambiar la contraseña cierra las demás.
+- 10 contraseñas incorrectas bloquean esa cuenta 15 minutos. También hay límite por IP y de correos de recuperación.
+
+Un captcha (Cloudflare Turnstile) evita que un programa adivine contraseñas. La API lo exige al entrar, crear cuenta y recuperar la contraseña.
 En local usa las claves públicas de prueba de Cloudflare, que siempre aprueban.
 
 Las tarjetas las guarda Stripe, ligadas a `profiles.stripe_customer_id`: aquí nunca se escriben ni se almacenan.
@@ -109,7 +118,7 @@ En local llegan a Mailpit, http://127.0.0.1:54324. El de venta para ti sí sale 
 Crea tu cuenta en la tienda y luego, en Studio (http://127.0.0.1:54323) → SQL:
 ```sql
 update public.profiles set is_admin = true
-where id = (select id from auth.users where email = 'tu@correo.com');
+where id = (select id from private.users where email = 'tu@correo.com');
 ```
 Cierra y abre la tienda: aparece **Administrar** (`/admin`). Los permisos los revisan la API y la base de datos (RLS), no el navegador.
 
@@ -136,11 +145,11 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    ```
 2. Secretos y funciones:
    ```sh
-   npx supabase secrets set STRIPE_SECRET_KEY=sk_live_... SITE_URL=https://tu-dominio.com
+   npx supabase secrets set STRIPE_SECRET_KEY=sk_live_... SITE_URL=https://tu-dominio.com API_SECRET=...
    npx supabase secrets set RESEND_API_KEY=re_... SELLER_EMAIL=tu@correo.com EMAIL_FROM="LienzoShop <ventas@tu-dominio.com>"
-   npx supabase functions deploy create-checkout-session
+   npx supabase functions deploy create-checkout-session --no-verify-jwt
    npx supabase functions deploy get-order
-   npx supabase functions deploy cards
+   npx supabase functions deploy cards --no-verify-jwt
    npx supabase functions deploy stripe-webhook --no-verify-jwt
    npx supabase functions deploy order-shipped --no-verify-jwt
    ```
@@ -154,16 +163,24 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`.
    Guarda su `whsec_...` con `npx supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...`.
-4. En Supabase → Authentication → URL Configuration, pon tu dominio como *Site URL*.
-   En Authentication → Sign In / Providers → Email, desactiva *Confirm email* y pide contraseñas de 8 caracteres con letras y números.
-   Para recuperar contraseñas: agrega `https://tu-dominio.com/nueva-contrasena` a *Redirect URLs*, configura un SMTP propio en Authentication → Emails
-   y pega ahí `supabase/templates/recuperar.html` en *Reset password*.
-   Captcha: crea un widget en Cloudflare → Turnstile con tu dominio. Su *site key* va en `VITE_TURNSTILE_SITE_KEY` y su *secret key* en Authentication → Attack Protection.
-   No uses `supabase config push`: activaría en producción el captcha de prueba, que deja pasar a cualquiera.
+4. En Supabase → Authentication → Sign In / Providers, apaga *Allow new users to sign up* y el proveedor *Email*: las cuentas las lleva la API.
+   Captcha: crea un widget en Cloudflare → Turnstile con tu dominio. Usarás su *site key* y su *secret key* en el paso 6.
 5. Para OXXO u otros métodos, actívalos en Stripe → Settings → Payment methods (Checkout los muestra solo).
 6. Despliega el frontend en Vercel: importa el repositorio y agrega `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_TURNSTILE_SITE_KEY` antes de desplegar.
    Agrega también `DATABASE_URL`, sin `VITE_` porque es secreta: Supabase → Connect → Transaction pooler, con tu contraseña de la base de datos. La usa la API.
+   Y estas, también secretas: `SITE_URL` (`https://tu-dominio.com`), `API_SECRET` (el mismo del paso 2), `SUPABASE_SERVICE_ROLE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY` y `EMAIL_FROM`.
    `vercel.json` ya hace que todas las rutas sirvan `index.html`. Si cambias una variable, vuelve a desplegar: se guardan al compilar.
+
+### Si la tienda ya usaba Supabase Auth
+
+La migración `own_auth` copia las cuentas con su contraseña; los clientes solo tienen que volver a entrar.
+La versión anterior no funciona con las funciones nuevas, ni al revés: haz estos pasos seguidos, en un momento con pocas ventas.
+
+1. Agrega las variables nuevas en Vercel (paso 6) y `API_SECRET` en Supabase (paso 2).
+2. `npx supabase db push --remote`, sin `--include-seed`.
+3. Despliega `create-checkout-session` y `cards` (paso 2) y la tienda en Vercel.
+4. Apaga los registros y el proveedor *Email* en Supabase (paso 4).
+5. Cuando compruebes que todos pueden entrar, cierra las sesiones viejas en el SQL Editor: `delete from auth.sessions;`
 
 ## Pendientes conocidos
 
