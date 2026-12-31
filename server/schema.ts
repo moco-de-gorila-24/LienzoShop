@@ -1,9 +1,37 @@
 // The tables as Drizzle sees them. supabase/migrations is what creates them: a change there has to be copied here.
 // Properties keep the column names, so what the API returns matches src/lib/types.ts.
 import { relations } from "drizzle-orm";
-import { boolean, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgEnum, pgSchema, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+
+/** Not reachable from Supabase's public API, nor with queryAs: only server/auth.ts uses these. */
+const hidden = pgSchema("private");
+const expiresAt = () => timestamp({ withTimezone: true }).notNull();
+
+export const users = hidden.table("users", {
+  id: uuid().primaryKey().defaultRandom(),
+  email: text().notNull().unique(),
+  password_hash: text(),
+  created_at: createdAt(),
+});
+
+export const sessions = hidden.table("sessions", {
+  token_hash: text().primaryKey(),
+  user_id: uuid().notNull(),
+  expires_at: expiresAt(),
+});
+
+export const passwordResets = hidden.table("password_resets", {
+  token_hash: text().primaryKey(),
+  user_id: uuid().notNull(),
+  expires_at: expiresAt(),
+});
+
+export const authAttempts = hidden.table("auth_attempts", {
+  key: text().notNull(),
+  created_at: createdAt(),
+});
 
 export const profiles = pgTable("profiles", {
   id: uuid().primaryKey(),

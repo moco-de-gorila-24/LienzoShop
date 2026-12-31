@@ -202,8 +202,8 @@
     // Allows refresh tokens to be reused after expiry, up to the specified interval in seconds.
     // Requires enable_refresh_token_rotation = true.
     "refresh_token_reuse_interval": 10,
-    // Allow/disallow new user signups to your project. Existing users can still sign in.
-    "enable_signup": true,
+    // Off: accounts and sessions are ours (server/auth.ts).
+    "enable_signup": false,
     // Allow/disallow anonymous sign-ins to your project.
     "enable_anonymous_sign_ins": false,
     // Allow/disallow testing manual linking of accounts
@@ -243,18 +243,10 @@
       "web3": 30
     },
 
-    // Stops scripts from guessing passwords: see src/components/Captcha.tsx.
-    // This secret is Cloudflare's public test one and accepts anyone. Never use it in production.
-    "captcha": {
-      "enabled": true,
-      "provider": "turnstile",
-      "secret": "1x0000000000000000000000000000000AA"
-    },
-
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": true,
+      "enabled": false,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
@@ -282,13 +274,6 @@
       //   "admin_email": "admin@email.com",
       //   "sender_name": "Admin"
       // },
-
-      "template": {
-        "recovery": {
-          "subject": "Cambia tu contraseña de LienzoShop",
-          "content_path": "./supabase/templates/recuperar.html"
-        }
-      },
 
       // Uncomment to customize notification email template
       // "notification": {
@@ -473,6 +458,13 @@
   },
 
   "functions": {
+    // Only our API calls these two, with API_SECRET instead of a Supabase JWT.
+    "cards": {
+      "verify_jwt": false
+    },
+    "create-checkout-session": {
+      "verify_jwt": false
+    },
     // Stripe does not send a Supabase JWT; the webhook verifies the Stripe signature instead.
     "stripe-webhook": {
       "verify_jwt": false

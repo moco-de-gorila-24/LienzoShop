@@ -1,50 +1,38 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { api } from "../lib/http";
-import { supabase } from "../lib/supabase";
+import { fetchSession, logout, type User } from "../lib/auth";
+import { SESSION_ENDED } from "../lib/http";
 
 type AuthState = {
-  session: Session | null;
+  /** Null for a visitor. The session itself is in a cookie that only the API can read. */
+  user: User | null;
   loading: boolean;
-  /** Only decides what to show: the API and the database check it again. Null while it loads. */
-  isAdmin: boolean | null;
+  /** After entering, creating an account or changing the password. */
+  setUser: (user: User) => void;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [role, setRole] = useState<{ userId: string; isAdmin: boolean } | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => data.subscription.unsubscribe();
+    fetchSession()
+      .then((found) => found && setUser(found), console.error)
+      .finally(() => setLoading(false));
+    const end = () => setUser(null);
+    window.addEventListener(SESSION_ENDED, end);
+    return () => window.removeEventListener(SESSION_ENDED, end);
   }, []);
 
-  const userId = session?.user.id;
-  useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    const show = (isAdmin: boolean) => active && setRole({ userId, isAdmin });
-    api<{ is_admin: boolean }>("/me").then((me) => show(me.is_admin), () => show(false));
-    return () => {
-      active = false;
-    };
-  }, [userId]);
-  // The role of a previous session doesn't count for this one.
-  const isAdmin = !userId ? false : role?.userId === userId ? role.isAdmin : null;
-
   const signOut = async () => {
-    await supabase.auth.signOut();
+    // Only the API can delete the cookie: without an answer, the customer is still signed in.
+    await logout();
+    setUser(null);
   };
 
-  return <AuthContext.Provider value={{ session, loading, isAdmin, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, setUser, signOut }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {

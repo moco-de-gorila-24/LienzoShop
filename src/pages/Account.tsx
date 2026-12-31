@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useOutletContext } from "react-router";
-import type { User } from "@supabase/supabase-js";
 import { useAuth } from "../context/AuthContext";
+import type { User } from "../lib/auth";
 import { SectionTabs } from "../components/SectionTabs";
 import { Loading } from "../components/Status";
 
@@ -15,10 +15,10 @@ const SECTIONS = [
 export const useCustomer = () => useOutletContext<User>();
 
 export function Account() {
-  const { session, loading, signOut } = useAuth();
+  const { user, loading, signOut } = useAuth();
 
   if (loading) return <Loading />;
-  if (!session) return <Navigate to="/entrar" replace />;
+  if (!user) return <Navigate to="/entrar" replace />;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -28,10 +28,10 @@ export function Account() {
           Cerrar sesión
         </button>
       </div>
-      <p className="mt-1 truncate text-muted">{session.user.email}</p>
+      <p className="mt-1 truncate text-muted">{user.email}</p>
 
       <SectionTabs label="Mi cuenta" sections={SECTIONS} />
-      <Outlet context={session.user} />
+      <Outlet context={user} />
     </div>
   );
 }

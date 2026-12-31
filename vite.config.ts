@@ -9,7 +9,7 @@ function api(): Plugin {
   return {
     name: "api",
     configureServer(server) {
-      Object.assign(process.env, loadEnv(server.config.mode, server.config.root, ["VITE_", "DATABASE_URL"]));
+      Object.assign(process.env, loadEnv(server.config.mode, server.config.root, ""));
       const listener = getRequestListener(async (request) => {
         const { app } = await server.ssrLoadModule("/server/index.ts");
         return app.fetch(request);

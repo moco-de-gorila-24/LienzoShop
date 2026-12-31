@@ -4,11 +4,10 @@ import { Captcha, type CaptchaHandle } from "../components/Captcha";
 import { INPUT } from "../components/Form";
 import { NewPasswordFields, PasswordField, passwordProblem } from "../components/Password";
 import { useAuth } from "../context/AuthContext";
-import { authError } from "../lib/authErrors";
-import { supabase } from "../lib/supabase";
+import { authError, login, NOT_A_PERSON, register } from "../lib/auth";
 
 export function Login() {
-  const { session } = useAuth();
+  const { user, setUser } = useAuth();
   const [params] = useSearchParams();
   // Only known pages, so a crafted link can't send people elsewhere after signing in.
   const toCart = params.get("volver") === "carrito";
@@ -21,7 +20,7 @@ export function Login() {
   const [error, setError] = useState("");
   const captcha = useRef<CaptchaHandle>(null);
 
-  if (session) return <Navigate to={toCart ? "/carrito" : "/cuenta"} replace />;
+  if (user) return <Navigate to={toCart ? "/carrito" : "/cuenta"} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -29,21 +28,19 @@ export function Login() {
     if (problem) return setError(problem);
     setLoading(true);
     setError("");
-    const captchaToken = await captcha.current?.getToken();
-    if (!captchaToken) {
-      setError(authError({ code: "captcha_failed" }));
+    const token = await captcha.current?.getToken();
+    if (!token) {
+      setError(NOT_A_PERSON);
       setLoading(false);
       return;
     }
-    const credentials = { email, password, options: { captchaToken } };
-    const { data, error } = isNew
-      ? await supabase.auth.signUp(credentials)
-      : await supabase.auth.signInWithPassword(credentials);
-    // On success the session changes and the redirect above takes over.
-    if (error) setError(authError(error));
-    // Only when the Supabase project has "Confirm email" turned on.
-    else if (!data.session) setError(authError({ code: "email_not_confirmed" }));
-    setLoading(false);
+    try {
+      // With a user, the redirect above takes over.
+      setUser(await (isNew ? register : login)({ email, password, captcha: token }));
+    } catch (e) {
+      setError(authError(e));
+      setLoading(false);
+    }
   };
 
   const switchMode = () => {

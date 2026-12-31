@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
-import { SignedOutError, startCheckout } from "../lib/api";
+import { startCheckout } from "../lib/api";
 import { designUrl, formatMoney, sizeLabel } from "../lib/format";
 import { ProductMockup } from "../components/ProductMockup";
 
 export function CartPage() {
   const { items, subtotalCents, setQuantity, remove } = useCart();
-  const { session, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +21,6 @@ export function CartPage() {
       );
       window.location.assign(url);
     } catch (e) {
-      if (e instanceof SignedOutError) await signOut();
       setError((e as Error).message);
       setLoading(false);
     }
@@ -109,7 +108,7 @@ export function CartPage() {
           </div>
         </dl>
         {error && <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-100">{error}</p>}
-        {session || authLoading ? (
+        {user || authLoading ? (
           <button
             onClick={checkout}
             disabled={loading || authLoading}

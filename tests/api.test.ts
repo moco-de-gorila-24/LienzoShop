@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { beforeAll, expect, test, vi } from "vitest";
@@ -10,15 +11,26 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 const ANA = id(1), BETO = id(2), ADMIN = id(3);
 const PAID = id(11), PENDING = id(12), BETOS = id(13), ABANDONED = id(14);
 
+const services = {
+  siteUrl: "http://localhost:5173",
+  verifyCaptcha: async () => true,
+  sendPasswordReset: async () => {},
+  callFunction: vi.fn(async (..._call: unknown[]) => Response.json({ url: "https://stripe.test" })),
+  artwork: {
+    signUpload: async (path: string) => ({ path, token: "permiso", url: `https://x.mx/${path}` }),
+    remove: vi.fn(async () => {}),
+  },
+};
+
 let pg: PGlite;
 let db: Db;
 let app: ReturnType<typeof createApp>;
 
-/** The token of these tests is the user's id. */
+/** The session token of these tests is the user's id. */
 async function call(user: string | null, method: string, path: string, body?: unknown) {
   const res = await app.request(`/api${path}`, {
     method,
-    headers: { ...(user && { Authorization: `Bearer ${user}` }), "Content-Type": "application/json" },
+    headers: { ...(user && { Cookie: `session=${user}` }), "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return { status: res.status, body: await res.json() };
@@ -31,9 +43,12 @@ const ADDRESS = {
 
 beforeAll(async () => {
   ({ pg, db } = await createDatabase());
-  app = createApp({ db: () => db, verifyToken: async (token) => ([ANA, BETO, ADMIN].includes(token) ? token : null) });
+  app = createApp({ ...services, db: () => db });
   await pg.exec(`
-    insert into auth.users (id, email) values ('${ANA}', 'ana@x.mx'), ('${BETO}', 'beto@x.mx'), ('${ADMIN}', 'admin@x.mx');
+    insert into private.users (id, email) values ('${ANA}', 'ana@x.mx'), ('${BETO}', 'beto@x.mx'), ('${ADMIN}', 'admin@x.mx');
+    insert into public.profiles (id) values ('${ANA}'), ('${BETO}'), ('${ADMIN}');
+    insert into private.sessions values
+      ${[ANA, BETO, ADMIN].map((u) => `('${createHash("sha256").update(u).digest("hex")}', '${u}', now() + interval '30 days')`).join(", ")};
     update public.profiles set is_admin = true where id = '${ADMIN}';
     insert into public.orders (id, user_id, status, total_cents) values
       ('${PAID}', '${ANA}', 'paid', 44800), ('${PENDING}', '${ANA}', 'pending', 100),
@@ -115,7 +130,7 @@ test("a customer can't use any admin route", async () => {
     ["GET", "/admin/designs"], ["POST", "/admin/designs", {}], ["PATCH", `/admin/designs/${PAID}`, { price_cents: 1 }],
     ["GET", "/admin/catalog"], ["PATCH", "/admin/products/taza", { price_cents: 1 }],
     ["POST", "/admin/colors", {}], ["PATCH", `/admin/colors/${PAID}`, { name: "x" }],
-    ["POST", "/admin/sizes", {}], ["PATCH", "/admin/sizes/taza/15%20oz", { extra_cents: 1 }],
+    ["POST", "/admin/sizes", {}], ["POST", "/admin/artwork", {}], ["DELETE", "/admin/artwork/sol-1.png"], ["PATCH", "/admin/sizes/taza/15%20oz", { extra_cents: 1 }],
   ];
   for (const [method, path, body] of attempts) {
     expect((await call(ANA, method, path, body)).status, `${method} ${path}`).toBe(403);
@@ -179,9 +194,29 @@ test("admin: catalog", async () => {
   expect((await call(ADMIN, "PATCH", `/admin/colors/${blue.id}`, { name: "Lima" })).status).toBe(200);
 });
 
+test("payments and cards go to the Edge Functions as the signed-in customer", async () => {
+  expect((await call(null, "POST", "/checkout", { items: [] })).status).toBe(401);
+  expect(services.callFunction).not.toHaveBeenCalled();
+  expect(await call(ANA, "POST", "/checkout", { items: [], user: BETO })).toEqual({ status: 200, body: { url: "https://stripe.test" } });
+  expect(services.callFunction).toHaveBeenLastCalledWith(
+    "create-checkout-session", "POST", { id: ANA, email: "ana@x.mx" }, { items: [], user: BETO });
+  await call(ANA, "DELETE", "/cards/pm_1%26x=2");
+  expect(services.callFunction).toHaveBeenLastCalledWith("cards?id=pm_1%26x%3D2", "DELETE", { id: ANA, email: "ana@x.mx" });
+});
+
+test("admin: artwork", async () => {
+  const { status, body } = await call(ADMIN, "POST", "/admin/artwork", { slug: "sol", extension: "png" });
+  expect(status).toBe(201);
+  expect(body.path).toMatch(/^sol-\d+\.png$/);
+  expect((await call(ADMIN, "POST", "/admin/artwork", { slug: "../x", extension: "png" })).status).toBe(400);
+  expect((await call(ADMIN, "DELETE", `/admin/artwork/${body.path}`)).status).toBe(200);
+  expect((await call(ADMIN, "DELETE", "/admin/artwork/..%2Fx.png")).status).toBe(400);
+  expect(services.artwork.remove).toHaveBeenCalledTimes(1);
+});
+
 test("a database failure doesn't reveal details", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  const broken = createApp({ db: () => { throw new Error("clave secreta"); }, verifyToken: async () => null });
+  const broken = createApp({ ...services, db: () => { throw new Error("clave secreta"); } });
   const res = await broken.request("/api/designs");
   expect(res.status).toBe(500);
   expect(await res.text()).not.toContain("secreta");

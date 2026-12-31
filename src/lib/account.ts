@@ -1,6 +1,4 @@
-import { functionError } from "./api";
-import { apiOr } from "./http";
-import { supabase } from "./supabase";
+import { apiOr, apiSays } from "./http";
 import type { Address, Card, Profile } from "./types";
 
 export const fetchProfile = () => apiOr<Profile>("No pudimos cargar tus datos. Intenta de nuevo.", "/me");
@@ -26,22 +24,15 @@ export async function removeAddress(id: string): Promise<void> {
   await apiOr("No se eliminó la dirección. Intenta de nuevo.", `/addresses/${id}`, "DELETE");
 }
 
-export async function fetchCards(): Promise<Card[]> {
-  const { data, error } = await supabase.functions.invoke<{ cards: Card[] }>("cards", { method: "GET" });
-  if (error || !data) throw await functionError(error, "No pudimos cargar tus tarjetas. Intenta de nuevo.");
-  return data.cards;
-}
+export const fetchCards = async () =>
+  (await apiSays<{ cards: Card[] }>("No pudimos cargar tus tarjetas. Intenta de nuevo.", "/cards")).cards;
 
 /** Returns the Stripe page where the card is typed. */
-export async function startAddingCard(): Promise<string> {
-  const { data, error } = await supabase.functions.invoke<{ url: string }>("cards", { method: "POST" });
-  if (error || !data?.url) throw await functionError(error, "No pudimos abrir la página para agregar tu tarjeta.");
-  return data.url;
-}
+export const startAddingCard = async () =>
+  (await apiSays<{ url: string }>("No pudimos abrir la página para agregar tu tarjeta.", "/cards", "POST")).url;
 
 export async function removeCard(id: string): Promise<void> {
-  const { error } = await supabase.functions.invoke(`cards?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-  if (error) throw await functionError(error, "No se eliminó la tarjeta. Intenta de nuevo.");
+  await apiSays("No se eliminó la tarjeta. Intenta de nuevo.", `/cards/${encodeURIComponent(id)}`, "DELETE");
 }
 
 /** The 10 digits of a Mexican phone number, or null. Accepts spaces, dashes and the +52 prefix. */

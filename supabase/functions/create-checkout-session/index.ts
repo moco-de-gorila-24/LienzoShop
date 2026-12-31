@@ -1,6 +1,7 @@
-// Creates a pending order from the cart and returns a Stripe Checkout URL. Only for signed-in customers.
+// Creates a pending order from the cart and returns a Stripe Checkout URL. Only for signed-in customers:
+// only our API calls it (API_SECRET), so it is deployed with verify_jwt = false.
 // Prices always come from the database, never from the browser.
-import { admin, corsHeaders, json, requireEnv, stripe } from "../_shared/clients.ts";
+import { admin, json, requireEnv, stripe } from "../_shared/clients.ts";
 import { getStripeCustomer, getUser, syncDefaultAddress } from "../_shared/customer.ts";
 import { sizeLabel } from "../_shared/format.ts";
 
@@ -47,11 +48,10 @@ function publicImage(url: string): string[] {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const user = await getUser(req);
+    const user = getUser(req);
     if (!user) return json({ error: "Entra a tu cuenta para pagar." }, 401);
 
     const cart = parseCart(await req.json().catch(() => null));
@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
 
     const { data: orderId, error: orderError } = await admin.rpc("start_order", {
       p_user_id: user.id,
-      p_email: user.email ?? null,
+      p_email: user.email,
       p_currency: CURRENCY,
       p_subtotal_cents: subtotal,
       p_shipping_cents: shipping,
