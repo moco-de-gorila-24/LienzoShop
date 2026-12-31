@@ -35,6 +35,22 @@ export async function removeCard(id: string): Promise<void> {
   await apiSays("No se eliminó la tarjeta. Intenta de nuevo.", `/cards/${encodeURIComponent(id)}`, "DELETE");
 }
 
+const BRANDS: Record<string, string> = {
+  visa: "Visa",
+  mastercard: "Mastercard",
+  amex: "American Express",
+  carnet: "Carnet",
+  discover: "Discover",
+  diners: "Diners Club",
+  jcb: "JCB",
+  unionpay: "UnionPay",
+};
+
+export const cardName = (brand: string, last4: string) => `${BRANDS[brand] ?? "Tarjeta"} •••• ${last4}`;
+
+/** A card is good through the last day of its month. */
+export const isExpired = (month: number, year: number) => new Date(year, month, 1) <= new Date();
+
 /** The 10 digits of a Mexican phone number, or null. Accepts spaces, dashes and the +52 prefix. */
 export function parsePhone(text: string): string | null {
   const digits = text.replace(/\D/g, "").replace(/^521?(?=\d{10}$)/, "");

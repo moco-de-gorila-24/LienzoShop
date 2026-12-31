@@ -2,23 +2,8 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { DeleteButton, Notice } from "../../components/Form";
 import { ErrorMessage, Loading } from "../../components/Status";
-import { fetchCards, removeCard, startAddingCard } from "../../lib/account";
-import type { Card } from "../../lib/types";
+import { cardName, fetchCards, isExpired, removeCard, startAddingCard } from "../../lib/account";
 import { useAsync } from "../../lib/useAsync";
-
-const BRANDS: Record<string, string> = {
-  visa: "Visa",
-  mastercard: "Mastercard",
-  amex: "American Express",
-  carnet: "Carnet",
-  discover: "Discover",
-  diners: "Diners Club",
-  jcb: "JCB",
-  unionpay: "UnionPay",
-};
-
-/** A card is good through the last day of its month. */
-const isExpired = (c: Card) => new Date(c.exp_year, c.exp_month, 1) <= new Date();
 
 export function Cards() {
   const [params, setParams] = useSearchParams();
@@ -65,7 +50,7 @@ export function Cards() {
       </div>
       <ul className="space-y-3">
         {cards.data.map((c) => {
-          const name = `${BRANDS[c.brand] ?? "Tarjeta"} •••• ${c.last4}`;
+          const name = cardName(c.brand, c.last4);
           return (
             <li key={c.id} className="flex flex-wrap items-center gap-4 rounded-3xl border border-line bg-surface p-4 sm:px-6">
               <svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
@@ -73,8 +58,8 @@ export function Cards() {
               </svg>
               <div className="flex-1">
                 <h3 className="font-semibold whitespace-nowrap">{name}</h3>
-                <p className={`text-sm ${isExpired(c) ? "text-red-700 dark:text-red-300" : "text-muted"}`}>
-                  {isExpired(c) ? "Venció en" : "Vence en"} {String(c.exp_month).padStart(2, "0")}/{c.exp_year}
+                <p className={`text-sm ${isExpired(c.exp_month, c.exp_year) ? "text-red-700 dark:text-red-300" : "text-muted"}`}>
+                  {isExpired(c.exp_month, c.exp_year) ? "Venció en" : "Vence en"} {String(c.exp_month).padStart(2, "0")}/{c.exp_year}
                 </p>
               </div>
               <span className="text-sm"><DeleteButton what={name} disabled={busy} onConfirm={() => remove(c.id)} /></span>
