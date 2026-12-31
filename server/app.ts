@@ -1,22 +1,23 @@
 // The store's API: every query the website makes to the database. Payments, saved cards and emails are Edge Functions.
 import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, or, type SQL } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
+import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { type Db, queryAs } from "./db.js";
+import { type AuthOptions, createAuth } from "./auth.js";
+import type { Db } from "./db.js";
+import { body, type Env, HttpError, type User } from "./http.js";
 import { addresses, designs, orders, productColors, products, productSizes, profiles } from "./schema.js";
 
-type Options = {
-  db: () => Db;
-  /** The id of the user a session token belongs to, or null if it isn't valid. */
-  verifyToken: (token: string) => Promise<string | null>;
+type Options = AuthOptions & {
+  /** Calls an Edge Function on behalf of a customer. */
+  callFunction: (path: string, method: string, user: User, body?: unknown) => Promise<Response>;
+  /** Where the artwork of the designs is stored. The browser uploads it directly, with a permit for a single file. */
+  artwork: {
+    signUpload: (path: string) => Promise<{ path: string; token: string; url: string }>;
+    remove: (path: string) => Promise<void>;
+  };
 };
-type Env = { Variables: { userId: string | null; query: <T>(run: (tx: Db) => Promise<T>) => Promise<T> } };
-
-class HttpError extends Error {
-  constructor(readonly status: 400 | 401 | 403 | 404 | 409, message: string) {
-    super(message);
-  }
-}
 
 /** Without permission, or if the row is gone, a write isn't an error for the database: it just changes nothing. */
 function changedOne(rows: unknown[]) {
@@ -72,11 +73,7 @@ const colorChanges = colorInput.pick({ name: true, hex: true }).extend({ is_acti
 const sizeInput = z.object({ product: line(100), code: line(10), extra_cents: cents, position });
 const sizeChanges = z.object({ extra_cents: cents, is_active: z.boolean() }).partial();
 
-async function body<T extends z.ZodType>(req: { json: () => Promise<unknown> }, input: T): Promise<z.infer<T>> {
-  const data = input.parse(await req.json().catch(() => null));
-  if (Object.keys(data as object).length === 0) throw new HttpError(400, "No hay nada que cambiar.");
-  return data;
-}
+const uploadInput = z.object({ slug: designInput.shape.slug, extension: z.enum(["png", "webp", "svg"]) });
 
 // ---------------------------------------------------------------------------
 // Columns each screen gets
@@ -114,11 +111,13 @@ async function catalog(tx: Db, onlyActive: boolean) {
   }));
 }
 
-export function createApp({ db, verifyToken }: Options) {
+export function createApp({ callFunction, artwork, ...options }: Options) {
+  const auth = createAuth(options);
   const app = new Hono<Env>().basePath("/api");
 
   app.onError((error, c) => {
     if (error instanceof HttpError) return c.json({ error: error.message }, error.status);
+    if (error instanceof HTTPException) return c.json({ error: "No tienes permiso." }, error.status);
     if (error instanceof z.ZodError) return c.json({ error: "Datos inválidos" }, 400);
     const code = databaseCode(error);
     if (code === "23505") return c.json({ error: "Ya existe" }, 409);
@@ -130,14 +129,13 @@ export function createApp({ db, verifyToken }: Options) {
   app.notFound((c) => c.json({ error: "No existe" }, 404));
 
   app.use(async (c, next) => {
-    const token = c.req.header("Authorization")?.replace(/^Bearer\s+/i, "");
-    const userId = token ? await verifyToken(token) : null;
-    if (token && !userId) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar.");
-    c.set("userId", userId);
-    c.set("query", (run) => queryAs(db(), userId, run));
     await next();
     c.header("Cache-Control", "no-store");
   });
+  // The cookie travels by itself, so another website could try to use it: only our own pages may change things.
+  app.use(csrf());
+  app.use(auth.session);
+  app.route("/auth", auth.routes);
 
   // -------------------------------------------------------------------------
   // Store: for everyone. An admin could also read the hidden rows, so it asks only for the active ones.
@@ -159,13 +157,14 @@ export function createApp({ db, verifyToken }: Options) {
   // -------------------------------------------------------------------------
   // My account
   // -------------------------------------------------------------------------
-  const signedIn = (userId: string | null): string => {
-    if (!userId) throw new HttpError(401, "Entra a tu cuenta.");
-    return userId;
+  const customer = (user: User | null): User => {
+    if (!user) throw new HttpError(401, "Tu sesión terminó. Vuelve a entrar para continuar.");
+    return user;
   };
+  const signedIn = (user: User | null) => customer(user).id;
 
   app.get("/me", async (c) => {
-    const id = signedIn(c.var.userId);
+    const id = signedIn(c.var.user);
     const [profile] = await c.var.query((tx) =>
       tx.select({
         full_name: profiles.full_name, phone: profiles.phone, is_admin: profiles.is_admin, created_at: profiles.created_at,
@@ -176,7 +175,7 @@ export function createApp({ db, verifyToken }: Options) {
   });
 
   app.patch("/me", async (c) => {
-    const id = signedIn(c.var.userId);
+    const id = signedIn(c.var.user);
     const values = await body(c.req, profileInput);
     changedOne(await c.var.query((tx) =>
       tx.update(profiles).set(values).where(eq(profiles.id, id)).returning({ id: profiles.id })
@@ -188,7 +187,7 @@ export function createApp({ db, verifyToken }: Options) {
   const ownAddress = (userId: string, id: string) => and(eq(addresses.user_id, userId), eq(addresses.id, uuid.parse(id)));
 
   app.get("/addresses", async (c) => {
-    const userId = signedIn(c.var.userId);
+    const userId = signedIn(c.var.user);
     const { user_id: _u, created_at: _c, ...fields } = getTableColumns(addresses);
     return c.json(await c.var.query((tx) =>
       tx.select(fields).from(addresses).where(eq(addresses.user_id, userId))
@@ -197,14 +196,14 @@ export function createApp({ db, verifyToken }: Options) {
   });
 
   app.post("/addresses", async (c) => {
-    const user_id = signedIn(c.var.userId);
+    const user_id = signedIn(c.var.user);
     const values = await body(c.req, addressInput);
     await c.var.query((tx) => tx.insert(addresses).values({ ...values, user_id }));
     return c.json({ ok: true }, 201);
   });
 
   app.patch("/addresses/:id", async (c) => {
-    const where = ownAddress(signedIn(c.var.userId), c.req.param("id"));
+    const where = ownAddress(signedIn(c.var.user), c.req.param("id"));
     const values = await body(c.req, addressInput);
     changedOne(await c.var.query((tx) => tx.update(addresses).set(values).where(where).returning({ id: addresses.id })));
     return c.json({ ok: true });
@@ -212,7 +211,7 @@ export function createApp({ db, verifyToken }: Options) {
 
   // The database takes the role away from the previous default address.
   app.post("/addresses/:id/default", async (c) => {
-    const where = ownAddress(signedIn(c.var.userId), c.req.param("id"));
+    const where = ownAddress(signedIn(c.var.user), c.req.param("id"));
     changedOne(await c.var.query((tx) =>
       tx.update(addresses).set({ is_default: true }).where(where).returning({ id: addresses.id })
     ));
@@ -220,14 +219,14 @@ export function createApp({ db, verifyToken }: Options) {
   });
 
   app.delete("/addresses/:id", async (c) => {
-    const where = ownAddress(signedIn(c.var.userId), c.req.param("id"));
+    const where = ownAddress(signedIn(c.var.user), c.req.param("id"));
     await c.var.query((tx) => tx.delete(addresses).where(where));
     return c.json({ ok: true });
   });
 
   /** Leaves out checkouts the customer never completed. The user is explicit because an admin may read every order. */
   app.get("/orders", async (c) => {
-    const userId = signedIn(c.var.userId);
+    const userId = signedIn(c.var.user);
     return c.json(await c.var.query((tx) =>
       tx.query.orders.findMany({
         columns: orderFields,
@@ -242,10 +241,27 @@ export function createApp({ db, verifyToken }: Options) {
   });
 
   // -------------------------------------------------------------------------
+  // Payments and saved cards: the Edge Functions talk to Stripe
+  // -------------------------------------------------------------------------
+  const forward = async (c: Context<Env>, ...call: Parameters<typeof callFunction>) => {
+    const res = await callFunction(...call);
+    // Only our own mistake (a different API_SECRET) gets a 401 here: the customer is signed in.
+    if (res.status === 401) throw new Error(`Edge Function ${call[0]} rejected API_SECRET`);
+    return c.body(await res.text(), res.status as 200, { "Content-Type": "application/json" });
+  };
+
+  app.post("/checkout", async (c) =>
+    forward(c, "create-checkout-session", "POST", customer(c.var.user), await c.req.json().catch(() => null)));
+  app.get("/cards", (c) => forward(c, "cards", "GET", customer(c.var.user)));
+  app.post("/cards", (c) => forward(c, "cards", "POST", customer(c.var.user)));
+  app.delete("/cards/:id", (c) =>
+    forward(c, `cards?id=${encodeURIComponent(c.req.param("id"))}`, "DELETE", customer(c.var.user)));
+
+  // -------------------------------------------------------------------------
   // Admin panel
   // -------------------------------------------------------------------------
   app.use("/admin/*", async (c, next) => {
-    const id = signedIn(c.var.userId);
+    const id = signedIn(c.var.user);
     const [profile] = await c.var.query((tx) =>
       tx.select({ is_admin: profiles.is_admin }).from(profiles).where(eq(profiles.id, id))
     );
@@ -320,6 +336,19 @@ export function createApp({ db, verifyToken }: Options) {
     changedOne(await c.var.query((tx) =>
       tx.update(designs).set(values).where(eq(designs.id, id)).returning({ id: designs.id })
     ));
+    return c.json({ ok: true });
+  });
+
+  /** Always a new file: past orders still point to the previous artwork. */
+  app.post("/admin/artwork", async (c) => {
+    const { slug, extension } = await body(c.req, uploadInput);
+    return c.json(await artwork.signUpload(`${slug}-${Date.now()}.${extension}`), 201);
+  });
+
+  /** For when the design couldn't be saved. */
+  app.delete("/admin/artwork/:path", async (c) => {
+    const path = z.string().regex(/^[a-z0-9-]+\.(png|webp|svg)$/).parse(c.req.param("path"));
+    await artwork.remove(path);
     return c.json({ ok: true });
   });
 

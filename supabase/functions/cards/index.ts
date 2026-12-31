@@ -1,15 +1,14 @@
-// The signed-in customer's saved cards. GET lists them, POST returns a Stripe page to add one, DELETE removes one.
+// The signed-in customer's saved cards. Only our API calls it (API_SECRET), so it is deployed with verify_jwt = false.
+// GET lists them, POST returns a Stripe page to add one, DELETE removes one.
 // Card numbers are typed on Stripe's page and never reach this store.
-import { corsHeaders, json, requireEnv, stripe } from "../_shared/clients.ts";
+import { json, requireEnv, stripe } from "../_shared/clients.ts";
 import { findStripeCustomer, getStripeCustomer, getUser } from "../_shared/customer.ts";
 
 const SITE_URL = requireEnv("SITE_URL");
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-
   try {
-    const user = await getUser(req);
+    const user = getUser(req);
     if (!user) return json({ error: "Entra a tu cuenta para ver tus tarjetas." }, 401);
 
     if (req.method === "GET") {

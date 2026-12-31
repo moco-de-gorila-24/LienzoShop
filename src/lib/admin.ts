@@ -78,15 +78,19 @@ export async function saveDesign(design: AdminDesign | null, values: DesignValue
   if (!slug) throw new Error("El nombre debe tener letras o números.");
   if (!design && !image) throw new Error("Elige el archivo del arte.");
 
-  const bucket = supabase.storage.from("designs");
   let path: string | null = null;
   let image_url = design?.image_url;
   if (image) {
-    // Always a new file: past orders still point to the previous artwork.
-    path = `${slug}-${Date.now()}.${IMAGE_TYPES[image.type]}`;
-    const { error } = await bucket.upload(path, image, { contentType: image.type, cacheControl: "31536000" });
-    if (error) throw new Error("No se pudo subir el arte. Intenta de nuevo.");
-    image_url = bucket.getPublicUrl(path).data.publicUrl;
+    const failed = "No se pudo subir el arte. Intenta de nuevo.";
+    const upload = await apiOr<{ path: string; token: string; url: string }>(
+      failed, "/admin/artwork", "POST", { slug, extension: IMAGE_TYPES[image.type] },
+    );
+    // Straight to storage: Vercel doesn't accept files this big.
+    const { error } = await supabase.storage.from("designs")
+      .uploadToSignedUrl(upload.path, upload.token, image, { contentType: image.type, cacheControl: "31536000" });
+    if (error) throw new Error(failed);
+    path = upload.path;
+    image_url = upload.url;
   }
 
   try {
@@ -94,7 +98,7 @@ export async function saveDesign(design: AdminDesign | null, values: DesignValue
     if (design) await saveUnique(taken, `/admin/designs/${design.id}`, "PATCH", { ...values, image_url });
     else await saveUnique(taken, "/admin/designs", "POST", { ...values, image_url, slug });
   } catch (error) {
-    if (path) await bucket.remove([path]);
+    if (path) await api(`/admin/artwork/${path}`, "DELETE").catch(console.error);
     throw error;
   }
 }

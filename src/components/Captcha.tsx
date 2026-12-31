@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
-// Cloudflare Turnstile. Supabase Auth checks the token on every sign-in, sign-up and password recovery,
-// so passwords can't be guessed by a script, not even by calling Supabase directly.
+// Cloudflare Turnstile. Our API (server/auth.ts) checks the token on every sign-in, sign-up and password recovery,
+// so passwords can't be guessed by a script, not even by calling the API directly.
 
 type Turnstile = {
   render: (container: HTMLElement, options: Record<string, unknown>) => string;

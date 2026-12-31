@@ -2,8 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { Captcha, type CaptchaHandle } from "../components/Captcha";
 import { INPUT, Notice } from "../components/Form";
-import { authError } from "../lib/authErrors";
-import { supabase } from "../lib/supabase";
+import { authError, forgotPassword, NOT_A_PERSON } from "../lib/auth";
 
 /** Asks for the email that carries the link to NewPassword. */
 export function ForgotPassword() {
@@ -17,18 +16,19 @@ export function ForgotPassword() {
     e.preventDefault();
     setStatus("sending");
     setError("");
-    const captchaToken = await captcha.current?.getToken();
-    if (!captchaToken) {
-      setError(authError({ code: "captcha_failed" }));
+    const token = await captcha.current?.getToken();
+    if (!token) {
+      setError(NOT_A_PERSON);
       setStatus("idle");
       return;
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      captchaToken,
-      redirectTo: `${window.location.origin}/nueva-contrasena`,
-    });
-    if (error) setError(authError(error));
-    setStatus(error ? "idle" : "sent");
+    try {
+      await forgotPassword({ email, captcha: token });
+      setStatus("sent");
+    } catch (e) {
+      setError(authError(e));
+      setStatus("idle");
+    }
   };
 
   return (

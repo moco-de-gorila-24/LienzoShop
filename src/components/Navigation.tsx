@@ -27,13 +27,13 @@ type Props = { products: Product[] | undefined; loading: boolean };
 /** The same links for the sidebar and the bottom bar. */
 function useLinks(products: Product[] | undefined) {
   const { count } = useCart();
-  const { session, isAdmin } = useAuth();
+  const { user } = useAuth();
   const { pathname, search } = useLocation();
 
   const inCatalog = pathname === "/" || pathname.startsWith("/diseno/");
   const wanted = new URLSearchParams(search).get("producto");
   const current = products?.find((p) => p.slug === wanted) ?? products?.[0];
-  const account = session ? "/cuenta" : "/entrar";
+  const account = user ? "/cuenta" : "/entrar";
 
   return {
     products: (products ?? []).map((p) => ({
@@ -44,8 +44,8 @@ function useLinks(products: Product[] | undefined) {
     })),
     others: [
       { to: "/carrito", icon: "carrito", text: "Carrito", active: pathname === "/carrito", label: `Carrito, ${count} artículos`, count },
-      { to: account, icon: "cuenta", text: session ? "Mi cuenta" : "Entrar", active: pathname.startsWith(account) },
-      ...(isAdmin ? [{ to: "/admin", icon: "admin", text: "Administrar", active: pathname.startsWith("/admin") }] : []),
+      { to: account, icon: "cuenta", text: user ? "Mi cuenta" : "Entrar", active: pathname.startsWith(account) },
+      ...(user?.is_admin ? [{ to: "/admin", icon: "admin", text: "Administrar", active: pathname.startsWith("/admin") }] : []),
     ],
   };
 }

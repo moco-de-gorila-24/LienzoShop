@@ -10,11 +10,11 @@ const SECTIONS = [
 ];
 
 export function Admin() {
-  const { session, loading, isAdmin } = useAuth();
+  const { user, loading } = useAuth();
 
-  if (loading || isAdmin === null) return <Loading />;
-  if (!session) return <Navigate to="/entrar" replace />;
-  if (!isAdmin) return <p className="py-20 text-center">Esta página es solo para quien administra la tienda.</p>;
+  if (loading) return <Loading />;
+  if (!user) return <Navigate to="/entrar" replace />;
+  if (!user.is_admin) return <p className="py-20 text-center">Esta página es solo para quien administra la tienda.</p>;
 
   return (
     <div className="mx-auto max-w-4xl">

@@ -1,24 +1,24 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Notice } from "../components/Form";
 import { NewPasswordFields, passwordProblem } from "../components/Password";
-import { Loading } from "../components/Status";
 import { useAuth } from "../context/AuthContext";
-import { authError } from "../lib/authErrors";
-import { supabase } from "../lib/supabase";
+import { authError, resetPassword } from "../lib/auth";
+import { ApiError } from "../lib/http";
 
-/** Where the recovery email leads. Supabase signs the customer in from the link, so here only the password is left. */
+/** Where the recovery email leads. The link carries a token, good for one change. */
 export function NewPassword() {
-  const { session, loading } = useAuth();
-  // An expired or used link comes back with the error in the hash.
-  const [badLink] = useState(() => window.location.hash.includes("error"));
+  const { setUser } = useAuth();
+  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("token"));
+  const [badLink, setBadLink] = useState(!token);
   const [password, setPassword] = useState("");
   const [repeated, setRepeated] = useState("");
   const [visible, setVisible] = useState(false);
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState("");
 
-  if (loading) return <Loading />;
+  // Out of the address bar and the history, where someone else could read it.
+  useEffect(() => window.history.replaceState(window.history.state, "", window.location.pathname), []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -26,15 +26,14 @@ export function NewPassword() {
     if (problem) return setError(problem);
     setStatus("saving");
     setError("");
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) {
-      setError(authError(error));
+    try {
+      setUser(await resetPassword({ token: token!, password }));
+      setStatus("saved");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) setBadLink(true);
+      setError(authError(e));
       setStatus("idle");
-      return;
     }
-    // Whoever was in with the old password has to sign in again.
-    await supabase.auth.signOut({ scope: "others" });
-    setStatus("saved");
   };
 
   const edit = (set: (value: string) => void) => (value: string) => {
@@ -45,7 +44,7 @@ export function NewPassword() {
   return (
     <div className="panel mx-auto my-6 max-w-md sm:p-10 bajo:my-0 bajo:p-8">
       <h1 className="text-4xl">Nueva contraseña</h1>
-      {badLink || !session ? (
+      {badLink || !token ? (
         <>
           <p className="mt-3 text-muted">Este enlace ya venció o ya se usó. Pide otro para continuar.</p>
           <Link to="/recuperar" className="btn mt-6 w-full">Pedir otro enlace</Link>
@@ -57,7 +56,6 @@ export function NewPassword() {
         </div>
       ) : (
         <form onSubmit={submit} className="mt-3 space-y-4">
-          <p className="break-all text-muted">Para {session.user.email}</p>
           <NewPasswordFields
             password={password}
             repeated={repeated}

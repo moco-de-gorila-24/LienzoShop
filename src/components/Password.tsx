@@ -1,6 +1,6 @@
 import { INPUT } from "./Form";
 
-// Keep in step with auth.minimum_password_length and auth.password_requirements in supabase/config.jsonc.
+// Keep in step with newPassword in server/auth.ts.
 const RULES = [
   { text: "8 caracteres", passes: (p: string) => p.length >= 8 },
   { text: "Una letra", passes: (p: string) => /[a-z]/i.test(p) },

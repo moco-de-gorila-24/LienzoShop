@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
+    "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.6",
     "postgres": "^4.4.0",

@@ -1,14 +1,19 @@
 // The signed-in customer, and their counterpart in Stripe (which is where saved cards live).
-import type { User } from "npm:@supabase/supabase-js@2";
-import { admin, stripe } from "./clients.ts";
+import { timingSafeEqual } from "node:crypto";
+import { admin, requireEnv, stripe } from "./clients.ts";
 
-export async function getUser(req: Request): Promise<User | null> {
-  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return null;
-  const { data, error } = await admin.auth.getUser(token); // a 4xx for the anon key or an expired session
-  // If Auth itself is down, the customer isn't signed out: report a server error instead.
-  if (error && !(error.status && error.status < 500)) throw error;
-  return data.user ?? null;
+export type User = { id: string; email: string };
+
+const encode = (text: string) => new TextEncoder().encode(text);
+const EXPECTED = encode(`Bearer ${requireEnv("API_SECRET")}`);
+
+/** Our API (server/index.ts) already checked the session and says who it is. Nobody else knows the secret. */
+export function getUser(req: Request): User | null {
+  const received = encode(req.headers.get("Authorization") ?? "");
+  if (received.length !== EXPECTED.length || !timingSafeEqual(received, EXPECTED)) return null;
+  const id = req.headers.get("X-User-Id");
+  const email = req.headers.get("X-User-Email");
+  return id && email ? { id, email: decodeURIComponent(email) } : null;
 }
 
 /** The customer's Stripe id, or null if they never paid or saved a card. */

@@ -1,4 +1,4 @@
-import { api } from "./http";
+import { api, apiSays } from "./http";
 import { supabase } from "./supabase";
 import type { Design, Order, Product, ProductColor, ProductSize } from "./types";
 
@@ -26,19 +26,8 @@ export async function functionError(error: unknown, fallback: string): Promise<E
 
 export type CheckoutLine = { designId: string; colorId: string; size: string; quantity: number };
 
-/** The server doesn't recognize the session (expired, or the account was deleted). */
-export class SignedOutError extends Error {}
-
-export async function startCheckout(items: CheckoutLine[]): Promise<string> {
-  const { data, error } = await supabase.functions.invoke<{ url: string }>("create-checkout-session", {
-    body: { items },
-  });
-  if ((error as { context?: Response } | null)?.context?.status === 401) {
-    throw new SignedOutError("Tu sesión terminó. Vuelve a entrar para pagar.");
-  }
-  if (error || !data?.url) throw await functionError(error, "No se pudo iniciar el pago");
-  return data.url;
-}
+export const startCheckout = async (items: CheckoutLine[]) =>
+  (await apiSays<{ url: string }>("No se pudo iniciar el pago", "/checkout", "POST", { items })).url;
 
 export async function fetchOrderBySession(sessionId: string): Promise<Order> {
   const { data, error } = await supabase.functions.invoke<{ order: Order }>(
