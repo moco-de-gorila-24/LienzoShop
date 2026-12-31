@@ -170,8 +170,11 @@ export function createAuth({ db, siteUrl, verifyCaptcha, sendPasswordReset }: Au
         token_hash: hash(token), user_id: user.id, expires_at: new Date(Date.now() + RESET_MINUTES * 60 * 1000),
       });
       // After the #, so the token never reaches a server log.
-      await sendPasswordReset(address, `${siteUrl}/nueva-contrasena#token=${token}`)
-        .catch((error) => console.error("Password reset email failed", error));
+      try {
+        await sendPasswordReset(address, `${siteUrl}/nueva-contrasena#token=${token}`);
+      } catch (error) {
+        console.error("Password reset email failed", error);
+      }
     }
     return c.json({ ok: true });
   });

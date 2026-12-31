@@ -14,7 +14,11 @@ const build = (siteUrl: string) => createApp({
   db: () => db,
   siteUrl,
   verifyCaptcha: async () => human,
-  sendPasswordReset: async (email, link) => void links.push({ email, link }),
+  // Not async: a missing setting fails before there is a promise.
+  sendPasswordReset: (email, link) => {
+    links.push({ email, link });
+    return Promise.resolve();
+  },
   callFunction: async () => Response.json({}),
   artwork: { signUpload: async (path) => ({ path, token: "", url: "" }), remove: async () => {} },
 });
