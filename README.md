@@ -17,7 +17,7 @@ Navegador (React)
   │                 ├─ valida producto, diseño, color, talla y precio en la BD
   │                 ├─ crea pedido "pending" + partidas (copia de lo que hay que imprimir)
   │                 └─ crea Checkout Session ──► Stripe
-  └─ redirige a Stripe ─► paga ─► vuelve a /checkout/exito
+  └─ /pagar, nuestra página: dirección, tarjeta y resumen ─► Stripe cobra ─► /checkout/exito
                                    └─ get-order (consulta por session_id)
 Stripe ──► Edge Function stripe-webhook (firma verificada)
               ├─ checkout.session.completed / async_payment_succeeded → "paid" + correo al vendedor y al cliente
@@ -36,7 +36,7 @@ Los montos se guardan en centavos (MXN).
 
 ```
 src/                      React
-  pages/                  Home (diseños), DesignPage (personalizador), CartPage, CheckoutSuccess, Login, Account
+  pages/                  Home (diseños), DesignPage (personalizador), CartPage, Payment, CheckoutSuccess, Login, Account
   pages/account/          Secciones de Mi cuenta: pedidos, datos, direcciones y tarjetas
   pages/admin/            Panel de administración: pedidos, diseños y productos
   components/ProductMockup  Vista previa: foto del producto teñida del color elegido + diseño
@@ -75,7 +75,8 @@ public/designs/           SVG de los diseños de prueba
    ```
 2. **Variables del frontend:** copia `.env.example` a `.env.local` y pega la URL, la `anon key` y la `service_role key` (`npx supabase status -o env`).
    En `API_SECRET` pon un texto largo al azar, por ejemplo el de `node -e "console.log(crypto.randomBytes(32).toString('hex'))"`.
-3. **Stripe:** crea una cuenta en https://dashboard.stripe.com (modo prueba) y copia la *secret key* `sk_test_...`.
+3. **Stripe:** crea una cuenta en https://dashboard.stripe.com (modo prueba) y copia la *secret key* `sk_test_...` y la *publishable key* `pk_test_...`.
+   La `pk_test_...` va en `VITE_STRIPE_PUBLISHABLE_KEY`, en `.env.local`; la secreta, en el paso 5.
 4. **Webhooks en local** (en otra terminal):
    ```sh
    stripe login
@@ -106,7 +107,8 @@ Un captcha (Cloudflare Turnstile) evita que un programa adivine contraseñas. La
 En local usa las claves públicas de prueba de Cloudflare, que siempre aprueban.
 
 Las tarjetas las guarda Stripe, ligadas a `profiles.stripe_customer_id`: aquí nunca se escriben ni se almacenan.
-La dirección principal se copia a Stripe al pagar, para que aparezca ya escrita.
+La página de pago es nuestra (`src/pages/Payment.tsx`). Solo las casillas de la tarjeta son de Stripe (Payment Element), con los colores de la tienda.
+Al pagar se elige una de las direcciones de la cuenta, o se agrega otra ahí mismo.
 
 ### Correos al cliente
 
@@ -166,7 +168,8 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
 4. En Supabase → Authentication → Sign In / Providers, apaga *Allow new users to sign up* y el proveedor *Email*: las cuentas las lleva la API.
    Captcha: crea un widget en Cloudflare → Turnstile con tu dominio. Usarás su *site key* y su *secret key* en el paso 6.
 5. Para OXXO u otros métodos, actívalos en Stripe → Settings → Payment methods (Checkout los muestra solo).
-6. Despliega el frontend en Vercel: importa el repositorio y agrega `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` y `VITE_TURNSTILE_SITE_KEY` antes de desplegar.
+   Para Apple Pay, Google Pay y Link, registra también tu dominio en Settings → Payment method domains.
+6. Despliega el frontend en Vercel: importa el repositorio y agrega `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_STRIPE_PUBLISHABLE_KEY` (`pk_live_...`) y `VITE_TURNSTILE_SITE_KEY` antes de desplegar.
    Agrega también `DATABASE_URL`, sin `VITE_` porque es secreta: Supabase → Connect → Transaction pooler, con tu contraseña de la base de datos. La usa la API.
    Y estas, también secretas: `SITE_URL` (`https://tu-dominio.com`), `API_SECRET` (el mismo del paso 2), `SUPABASE_SERVICE_ROLE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY` y `EMAIL_FROM`.
    `vercel.json` ya hace que todas las rutas sirvan `index.html`. Si cambias una variable, vuelve a desplegar: se guardan al compilar.
@@ -181,6 +184,10 @@ La versión anterior no funciona con las funciones nuevas, ni al revés: haz est
 3. Despliega `create-checkout-session` y `cards` (paso 2) y la tienda en Vercel.
 4. Apaga los registros y el proveedor *Email* en Supabase (paso 4).
 5. Cuando compruebes que todos pueden entrar, cierra las sesiones viejas en el SQL Editor: `delete from auth.sessions;`
+
+### Si la tienda ya mandaba a la página de Stripe para pagar
+
+Agrega `VITE_STRIPE_PUBLISHABLE_KEY` en Vercel y luego despliega, seguidas, la función `create-checkout-session` (paso 2) y la tienda: una versión no funciona con la otra.
 
 ## Pendientes conocidos
 
