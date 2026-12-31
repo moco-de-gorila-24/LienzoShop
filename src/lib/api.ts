@@ -26,8 +26,9 @@ export async function functionError(error: unknown, fallback: string): Promise<E
 
 export type CheckoutLine = { designId: string; colorId: string; size: string; quantity: number };
 
+/** Returns the secret of the payment that our page charges (pages/Payment.tsx). */
 export const startCheckout = async (items: CheckoutLine[]) =>
-  (await apiSays<{ url: string }>("No se pudo iniciar el pago", "/checkout", "POST", { items })).url;
+  (await apiSays<{ clientSecret: string }>("No se pudo iniciar el pago", "/checkout", "POST", { items })).clientSecret;
 
 export async function fetchOrderBySession(sessionId: string): Promise<Order> {
   const { data, error } = await supabase.functions.invoke<{ order: Order }>(

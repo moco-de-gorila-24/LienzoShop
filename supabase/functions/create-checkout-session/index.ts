@@ -1,8 +1,9 @@
-// Creates a pending order from the cart and returns a Stripe Checkout URL. Only for signed-in customers:
+// Creates a pending order from the cart and returns the secret that our own payment page
+// (src/pages/Payment.tsx) needs to charge it. Only for signed-in customers:
 // only our API calls it (API_SECRET), so it is deployed with verify_jwt = false.
 // Prices always come from the database, never from the browser.
 import { admin, json, requireEnv, stripe } from "../_shared/clients.ts";
-import { getStripeCustomer, getUser, syncDefaultAddress } from "../_shared/customer.ts";
+import { getStripeCustomer, getUser } from "../_shared/customer.ts";
 import { sizeLabel } from "../_shared/format.ts";
 
 // The color belongs to a product (shirt, mug…), so it also says which product this is.
@@ -102,8 +103,6 @@ Deno.serve(async (req) => {
     }
 
     const customer = await getStripeCustomer(user);
-    // Only a convenience: without it the customer types the address on Stripe's page.
-    await syncDefaultAddress(user, customer).catch((err) => console.error("Address not sent to Stripe", err));
 
     const { error: itemsError } = await admin.from("order_items").insert(
       lines.map((l) => ({
@@ -123,6 +122,7 @@ Deno.serve(async (req) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      ui_mode: "custom",
       locale: "es",
       client_reference_id: orderId,
       metadata: { order_id: orderId },
@@ -159,13 +159,12 @@ Deno.serve(async (req) => {
         },
       }],
       phone_number_collection: { enabled: true },
-      success_url: `${SITE_URL}/checkout/exito?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${SITE_URL}/carrito`,
+      return_url: `${SITE_URL}/checkout/exito?session_id={CHECKOUT_SESSION_ID}`,
     });
 
     await admin.from("orders").update({ stripe_session_id: session.id }).eq("id", orderId);
 
-    return json({ url: session.url });
+    return json({ clientSecret: session.client_secret });
   } catch (err) {
     console.error("create-checkout-session failed", err);
     return json({ error: "No se pudo iniciar el pago. Intenta de nuevo." }, 500);

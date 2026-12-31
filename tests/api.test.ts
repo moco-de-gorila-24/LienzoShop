@@ -15,7 +15,7 @@ const services = {
   siteUrl: "http://localhost:5173",
   verifyCaptcha: async () => true,
   sendPasswordReset: async () => {},
-  callFunction: vi.fn(async (..._call: unknown[]) => Response.json({ url: "https://stripe.test" })),
+  callFunction: vi.fn(async (..._call: unknown[]) => Response.json({ clientSecret: "cs_test_secret" })),
   artwork: {
     signUpload: async (path: string) => ({ path, token: "permiso", url: `https://x.mx/${path}` }),
     remove: vi.fn(async () => {}),
@@ -197,7 +197,7 @@ test("admin: catalog", async () => {
 test("payments and cards go to the Edge Functions as the signed-in customer", async () => {
   expect((await call(null, "POST", "/checkout", { items: [] })).status).toBe(401);
   expect(services.callFunction).not.toHaveBeenCalled();
-  expect(await call(ANA, "POST", "/checkout", { items: [], user: BETO })).toEqual({ status: 200, body: { url: "https://stripe.test" } });
+  expect(await call(ANA, "POST", "/checkout", { items: [], user: BETO })).toEqual({ status: 200, body: { clientSecret: "cs_test_secret" } });
   expect(services.callFunction).toHaveBeenLastCalledWith(
     "create-checkout-session", "POST", { id: ANA, email: "ana@x.mx" }, { items: [], user: BETO });
   await call(ANA, "DELETE", "/cards/pm_1%26x=2");

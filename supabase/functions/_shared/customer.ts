@@ -35,28 +35,3 @@ export async function getStripeCustomer(user: User): Promise<string> {
   if (error) throw error;
   return customer.id;
 }
-
-/** Copies the default address to Stripe, so Checkout can start with it filled in. */
-export async function syncDefaultAddress(user: User, customer: string): Promise<void> {
-  const { data: a, error } = await admin.from("addresses").select("*")
-    .eq("user_id", user.id).eq("is_default", true).maybeSingle();
-  if (error) throw error;
-  if (!a) return;
-  const phone = `+52${a.phone}`;
-  await stripe.customers.update(customer, {
-    name: a.recipient,
-    phone,
-    shipping: {
-      name: a.recipient,
-      phone,
-      address: {
-        line1: a.street,
-        line2: [a.neighborhood, a.details].filter(Boolean).join(", "),
-        postal_code: a.postal_code,
-        city: a.city,
-        state: a.state,
-        country: "MX",
-      },
-    },
-  });
-}

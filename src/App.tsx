@@ -17,6 +17,7 @@ import { Orders } from "./pages/account/Orders";
 import { PersonalData } from "./pages/account/PersonalData";
 import { Loading } from "./components/Status";
 
+const Payment = lazy(() => import("./pages/Payment").then((m) => ({ default: m.Payment })));
 // Customers never download the admin panel.
 const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin })));
 const AdminOrders = lazy(() => import("./pages/admin/AdminOrders").then((m) => ({ default: m.AdminOrders })));
@@ -41,6 +42,7 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="diseno/:slug" element={<DesignPage />} />
               <Route path="carrito" element={<CartPage />} />
+              <Route path="pagar" element={<Suspense fallback={<Loading />}><Payment /></Suspense>} />
               <Route path="checkout/exito" element={<CheckoutSuccess />} />
               <Route path="entrar" element={<Login />} />
               <Route path="recuperar" element={<ForgotPassword />} />

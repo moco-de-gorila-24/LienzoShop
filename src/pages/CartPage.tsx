@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { startCheckout } from "../lib/api";
@@ -9,6 +9,7 @@ import { ProductMockup } from "../components/ProductMockup";
 export function CartPage() {
   const { items, subtotalCents, setQuantity, remove } = useCart();
   const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,10 +17,10 @@ export function CartPage() {
     setLoading(true);
     setError(null);
     try {
-      const url = await startCheckout(
+      const clientSecret = await startCheckout(
         items.map((i) => ({ designId: i.designId, colorId: i.colorId, size: i.size, quantity: i.quantity })),
       );
-      window.location.assign(url);
+      navigate("/pagar", { state: { clientSecret } });
     } catch (e) {
       setError((e as Error).message);
       setLoading(false);
@@ -114,7 +115,7 @@ export function CartPage() {
             disabled={loading || authLoading}
             className="btn mt-6 w-full"
           >
-            {loading ? "Redirigiendo…" : "Pagar"}
+            {loading ? "Preparando el pago…" : "Pagar"}
           </button>
         ) : (
           <>
