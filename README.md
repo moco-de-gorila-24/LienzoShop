@@ -47,6 +47,7 @@ src/                      React
   lib/admin.ts            Lo que solo puede hacer un admin
 server/                   API con Hono y Drizzle
   app.ts                  Rutas, permisos y validación de lo que manda el navegador
+  customDesigns.ts        Diseños que suben los clientes y su aprobación
   auth.ts                 Cuentas, sesiones y recuperación de contraseña
   schema.ts               Las tablas para Drizzle: si cambias una migración, cámbialo también aquí
   db.ts                   Conexión; cada consulta usa el rol del cliente para que RLS siga aplicando
@@ -94,7 +95,7 @@ public/designs/           SVG de los diseños de prueba
 ### Cuentas
 
 Los clientes entran con correo y contraseña (mínimo 8 caracteres, con letras y números), y la cuenta se crea sin confirmar el correo.
-Si olvidan la contraseña, en `/recuperar` piden un enlace por correo para poner otra. Es el único correo que envía la API.
+Si olvidan la contraseña, en `/recuperar` piden un enlace por correo para poner otra. Este correo y los de diseños de clientes los envía la API; los de pedidos, las Edge Functions.
 En local no sale a internet: llega a Mailpit, http://127.0.0.1:54324
 
 Todo esto lo hace la API (`server/auth.ts`), sin Supabase Auth. Las cuentas y sesiones están en el esquema `private` de la base de datos, que Supabase no publica:
@@ -127,7 +128,17 @@ Cierra y abre la tienda: aparece **Administrar** (`/admin`). Los permisos los re
 - **Pedidos:** qué falta por enviar, con la dirección, el arte para imprimir y los datos de contacto. Al marcarlo como enviado, con su guía si la tienes, el cliente recibe un correo.
   Los reembolsos se hacen en Stripe y el pedido se actualiza solo.
 - **Diseños:** agregar, editar y ocultar. El arte debe ser cuadrado y con fondo transparente (PNG, WebP o SVG).
-- **Productos:** precios, y qué colores y tallas se venden.
+- **De clientes:** aprobar o rechazar los diseños que suben los clientes (abajo).
+- **Productos:** precios, también con un diseño del cliente, y qué colores y tallas se venden.
+
+### Diseños de los clientes
+
+En `/personalizar` el cliente sube un PNG o SVG de hasta 20 MB y lo ve sobre el producto. No puede comprarlo hasta que lo apruebes en **Administrar → De clientes**; si lo rechazas, recibe el motivo por correo.
+
+- Los archivos van al bucket privado `custom-designs`, que crea la migración. Solo los ven su dueño y los admins, con enlaces que vencen (`server/customDesigns.ts`).
+- La API revisa que el archivo sea de verdad un PNG o SVG. La función de pago vuelve a revisar que esté aprobado y sea de quien compra.
+- Límites por cliente: 10 diseños en revisión y 20 subidas al día.
+- Un diseño que ya está en un pedido no se puede eliminar, porque hay que imprimirlo.
 
 ### Agregar otro producto (por ejemplo, bolsas)
 
@@ -171,7 +182,7 @@ Los pedidos pagados guardan el producto, la URL del arte, el color y la talla de
    Para Apple Pay, Google Pay y Link, registra también tu dominio en Settings → Payment method domains.
 6. Despliega el frontend en Vercel: importa el repositorio y agrega `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_STRIPE_PUBLISHABLE_KEY` (`pk_live_...`) y `VITE_TURNSTILE_SITE_KEY` antes de desplegar.
    Agrega también `DATABASE_URL`, sin `VITE_` porque es secreta: Supabase → Connect → Transaction pooler, con tu contraseña de la base de datos. La usa la API.
-   Y estas, también secretas: `SITE_URL` (`https://tu-dominio.com`), `API_SECRET` (el mismo del paso 2), `SUPABASE_SERVICE_ROLE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY` y `EMAIL_FROM`.
+   Y estas, también secretas: `SITE_URL` (`https://tu-dominio.com`), `API_SECRET` (el mismo del paso 2), `SUPABASE_SERVICE_ROLE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` y `SELLER_EMAIL` (a quien avisar de un diseño por aprobar).
    `vercel.json` ya hace que todas las rutas sirvan `index.html`. Si cambias una variable, vuelve a desplegar: se guardan al compilar.
 
 ### Si la tienda ya usaba Supabase Auth
