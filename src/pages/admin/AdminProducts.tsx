@@ -4,7 +4,7 @@ import { ErrorMessage, Loading } from "../../components/Status";
 import {
   addColor, addSize, fetchCatalog, parsePesos, parsePrice, pesos, saveColor, saveProduct, saveSize, type CatalogProduct,
 } from "../../lib/admin";
-import { formatMoney, sizeLabel } from "../../lib/format";
+import { customPriceOf, formatMoney, sizeLabel } from "../../lib/format";
 import type { AdminColor, AdminSize } from "../../lib/types";
 import { useAsync } from "../../lib/useAsync";
 
@@ -34,7 +34,7 @@ export function AdminProducts() {
 function ProductPanel({ product, colors, sizes, isOnlyVisible, onChange }: CatalogProduct & { isOnlyVisible: boolean; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  /** Which form is open: "price", "new-color", "new-size", a color's id or a size's code. */
+  /** Which form is open: "price", "custom-price", "new-color", "new-size", a color's id or a size's code. */
   const [open, setOpen] = useState<string | null>(null);
 
   const run: Run = async (action) => {
@@ -87,12 +87,27 @@ function ProductPanel({ product, colors, sizes, isOnlyVisible, onChange }: Catal
 
       <div className="mt-2">
         {open === "price" ? (
-          <PriceForm {...forms} price={product.price_cents} onSave={(text) => run(async () => saveProduct(product.slug, { price_cents: text.trim() ? parsePrice(text) : null }))} />
+          <PriceForm {...forms} price={product.price_cents} help="Déjalo vacío para usar el precio de cada diseño." onSave={(text) => run(async () => saveProduct(product.slug, { price_cents: text.trim() ? parsePrice(text) : null }))} />
         ) : (
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             {product.price_cents === null ? "Cuesta lo que diga cada diseño" : `Cuesta ${formatMoney(product.price_cents)} con cualquier diseño`}
             <button type="button" className="text-link" onClick={() => show("price")}>
               Cambiar precio<span className="sr-only"> de {product.plural.toLowerCase()}</span>
+            </button>
+          </p>
+        )}
+        {open === "custom-price" ? (
+          <PriceForm
+            {...forms}
+            price={product.custom_price_cents}
+            help={product.price_cents === null ? "Déjalo vacío si no quieres que suban sus propios diseños." : "Déjalo vacío para cobrar lo mismo que con cualquier diseño."}
+            onSave={(text) => run(async () => saveProduct(product.slug, { custom_price_cents: text.trim() ? parsePrice(text) : null }))}
+          />
+        ) : (
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {customPriceOf(product) === null ? "No acepta diseños de clientes" : `${formatMoney(customPriceOf(product)!)} con un diseño del cliente`}
+            <button type="button" className="text-link" onClick={() => show("custom-price")}>
+              Cambiar<span className="sr-only"> el precio de {product.plural.toLowerCase()} con un diseño del cliente</span>
             </button>
           </p>
         )}
@@ -190,7 +205,7 @@ function FormButtons({ busy, onCancel }: { busy: boolean; onCancel: () => void }
 
 type FormProps = { busy: boolean; onCancel: () => void };
 
-function PriceForm({ price, onSave, ...buttons }: FormProps & { price: number | null; onSave: (text: string) => void }) {
+function PriceForm({ price, help, onSave, ...buttons }: FormProps & { price: number | null; help: string; onSave: (text: string) => void }) {
   const [text, setText] = useState(price === null ? "" : pesos(price));
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -199,7 +214,7 @@ function PriceForm({ price, onSave, ...buttons }: FormProps & { price: number | 
   return (
     <form onSubmit={submit} className="grid max-w-sm gap-3">
       <Field label="Precio en pesos" inputMode="decimal" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
-      <p className="text-sm text-muted">Déjalo vacío para usar el precio de cada diseño.</p>
+      <p className="text-sm text-muted">{help}</p>
       <FormButtons {...buttons} />
     </form>
   );

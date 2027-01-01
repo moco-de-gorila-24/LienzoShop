@@ -14,6 +14,8 @@ export type Product = {
   material: string;
   /** Null: use the price of each design. */
   price_cents: number | null;
+  /** With the customer's own artwork. Null: the same as price_cents. */
+  custom_price_cents: number | null;
 };
 
 export type ProductColor = {
@@ -72,6 +74,21 @@ export type AdminProduct = Product & { is_active: boolean };
 export type AdminColor = ProductColor & { is_active: boolean; position: number };
 export type AdminSize = ProductSize & { is_active: boolean; position: number };
 
+export type CustomDesign = {
+  id: string;
+  name: string;
+  status: "pending" | "approved" | "rejected";
+  /** Why it was rejected. */
+  reason: string | null;
+  image_url: string;
+  /** Pixels; null for an SVG. */
+  width: number | null;
+  height: number | null;
+  created_at: string;
+  reviewed_at: string | null;
+};
+export type AdminCustomDesign = CustomDesign & { email: string };
+
 export type Profile = { full_name: string | null; phone: string | null; created_at: string };
 
 export type Address = {
@@ -95,6 +112,8 @@ export type CartItem = {
   key: string; // designId|colorId|size
   productSlug: string;
   productName: string;
+  /** The customer's own artwork, instead of one from the catalog. */
+  custom?: boolean;
   designId: string;
   designSlug: string;
   designName: string;

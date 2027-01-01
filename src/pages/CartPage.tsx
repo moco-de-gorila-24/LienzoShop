@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { startCheckout } from "../lib/api";
-import { designUrl, formatMoney, sizeLabel } from "../lib/format";
+import { formatMoney, itemUrl, sizeLabel } from "../lib/format";
 import { ProductMockup } from "../components/ProductMockup";
 
 export function CartPage() {
@@ -45,7 +45,7 @@ export function CartPage() {
         <ul className="divide-y divide-line border-y border-line">
           {items.map((item) => (
             <li key={item.key} className="flex gap-4 py-5">
-              <Link to={designUrl(item.designSlug, item.productSlug, item.colorId)} className="w-24 shrink-0 self-start escenario rounded-2xl p-2 sm:w-32 sm:p-3">
+              <Link to={itemUrl(item)} className="w-24 shrink-0 self-start escenario rounded-2xl p-2 sm:w-32 sm:p-3">
                 <ProductMockup
                   product={item.productSlug}
                   colorHex={item.colorHex}
@@ -57,7 +57,7 @@ export function CartPage() {
               <div className="flex flex-1 flex-col">
                 <div className="flex justify-between gap-4">
                   <div>
-                    <Link to={designUrl(item.designSlug, item.productSlug, item.colorId)} className="text-lg leading-snug font-semibold hover:text-acento">
+                    <Link to={itemUrl(item)} className="text-lg leading-snug font-semibold hover:text-acento">
                       {item.productName} “{item.designName}”
                     </Link>
                     <p className="text-muted">

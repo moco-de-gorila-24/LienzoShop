@@ -5,11 +5,12 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { type AuthOptions, createAuth } from "./auth.js";
+import { createCustomDesigns, type CustomDesignOptions } from "./customDesigns.js";
 import type { Db } from "./db.js";
 import { body, type Env, HttpError, type User } from "./http.js";
 import { addresses, designs, orders, productColors, products, productSizes, profiles } from "./schema.js";
 
-type Options = AuthOptions & {
+type Options = AuthOptions & CustomDesignOptions & {
   /** Calls an Edge Function on behalf of a customer. */
   callFunction: (path: string, method: string, user: User, body?: unknown) => Promise<Response>;
   /** Where the artwork of the designs is stored. The browser uploads it directly, with a permit for a single file. */
@@ -67,7 +68,7 @@ const designInput = z.object({
   position,
 });
 const designChanges = designInput.omit({ slug: true }).extend({ is_active: z.boolean() }).partial();
-const productChanges = z.object({ price_cents: cents.nullable(), is_active: z.boolean() }).partial();
+const productChanges = z.object({ price_cents: cents.nullable(), custom_price_cents: cents.nullable(), is_active: z.boolean() }).partial();
 const colorInput = z.object({ product: line(100), name: line(100), hex: z.string().regex(/^#[0-9a-f]{6}$/i), position });
 const colorChanges = colorInput.pick({ name: true, hex: true }).extend({ is_active: z.boolean() }).partial();
 const sizeInput = z.object({ product: line(100), code: line(10), extra_cents: cents, position });
@@ -113,6 +114,7 @@ async function catalog(tx: Db, onlyActive: boolean) {
 
 export function createApp({ callFunction, artwork, ...options }: Options) {
   const auth = createAuth(options);
+  const customDesigns = createCustomDesigns(options);
   const app = new Hono<Env>().basePath("/api");
 
   app.onError((error, c) => {
@@ -130,7 +132,7 @@ export function createApp({ callFunction, artwork, ...options }: Options) {
 
   app.use(async (c, next) => {
     await next();
-    c.header("Cache-Control", "no-store");
+    if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
   });
   // The cookie travels by itself, so another website could try to use it: only our own pages may change things.
   app.use(csrf());
@@ -240,6 +242,8 @@ export function createApp({ callFunction, artwork, ...options }: Options) {
     ));
   });
 
+  app.route("/custom-designs", customDesigns.routes);
+
   // -------------------------------------------------------------------------
   // Payments and saved cards: the Edge Functions talk to Stripe
   // -------------------------------------------------------------------------
@@ -268,6 +272,8 @@ export function createApp({ callFunction, artwork, ...options }: Options) {
     if (!profile?.is_admin) throw new HttpError(403, "No tienes permiso.");
     await next();
   });
+
+  app.route("/admin/custom-designs", customDesigns.adminRoutes);
 
   app.get("/admin/orders", async (c) => {
     const view = orderView.parse(c.req.query("view"));

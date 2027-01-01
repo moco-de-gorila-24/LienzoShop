@@ -10,6 +10,7 @@ const ICONS: Record<string, string> = {
   carrito: "M5 8h14l1 12H4L5 8Z M9 11V7a3 3 0 0 1 6 0v4",
   cuenta: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z M4 21a8 8 0 0 1 16 0",
   admin: "M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 5v4 M9 15v4",
+  personalizar: "M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5",
   // Any product without its own icon
   otro: "M4 8l8-4 8 4v8l-8 4-8-4V8Z M4 8l8 4 8-4 M12 12v8",
 };
@@ -71,6 +72,7 @@ function SidebarLink({ to, icon, text, active, label, count = 0 }: NavItem) {
 
 /** Navigation on wide screens. */
 export function Sidebar({ products, loading }: Props) {
+  const { pathname } = useLocation();
   const links = useLinks(products);
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
@@ -81,6 +83,7 @@ export function Sidebar({ products, loading }: Props) {
         <p className="px-3 pb-1 text-sm text-muted">Productos</p>
         {loading && !products && [0, 1].map((i) => <div key={i} aria-hidden="true" className="hueso h-11 rounded-2xl" />)}
         {links.products.map((l) => <SidebarLink key={l.to} {...l} />)}
+        <SidebarLink to="/personalizar" icon="personalizar" text="Tu diseño" active={pathname.startsWith("/personalizar")} />
         <hr className="my-3 border-line" />
         {links.others.map((l) => <SidebarLink key={l.to} {...l} />)}
       </nav>

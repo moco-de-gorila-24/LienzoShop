@@ -5,13 +5,14 @@ import { beforeAll, expect, test, vi } from "vitest";
 import { createApp } from "../server/app.js";
 import { type Db, queryAs } from "../server/db.js";
 import { addresses, designs, orders, profiles } from "../server/schema.js";
-import { createDatabase } from "./database.js";
+import { createDatabase, noCustomDesigns } from "./database.js";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const ANA = id(1), BETO = id(2), ADMIN = id(3);
 const PAID = id(11), PENDING = id(12), BETOS = id(13), ABANDONED = id(14);
 
 const services = {
+  ...noCustomDesigns,
   siteUrl: "http://localhost:5173",
   verifyCaptcha: async () => true,
   sendPasswordReset: async () => {},
