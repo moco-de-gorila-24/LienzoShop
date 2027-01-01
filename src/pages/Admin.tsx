@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 const SECTIONS = [
   { to: "/admin", text: "Pedidos" },
   { to: "/admin/disenos", text: "Diseños" },
+  { to: "/admin/personalizados", text: "De clientes" },
   { to: "/admin/productos", text: "Productos" },
 ];
 

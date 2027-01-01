@@ -6,11 +6,16 @@ import { NewPasswordFields, PasswordField, passwordProblem } from "../components
 import { useAuth } from "../context/AuthContext";
 import { authError, login, NOT_A_PERSON, register } from "../lib/auth";
 
+const RETURN_TO: Record<string, { path: string; note: string } | undefined> = {
+  carrito: { path: "/carrito", note: "Después sigues con tu pago. Tu carrito te espera." },
+  personalizar: { path: "/personalizar", note: "Después subes tu diseño." },
+};
+
 export function Login() {
   const { user, setUser } = useAuth();
   const [params] = useSearchParams();
   // Only known pages, so a crafted link can't send people elsewhere after signing in.
-  const toCart = params.get("volver") === "carrito";
+  const back = RETURN_TO[params.get("volver") ?? ""];
   const [isNew, setIsNew] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +25,7 @@ export function Login() {
   const [error, setError] = useState("");
   const captcha = useRef<CaptchaHandle>(null);
 
-  if (user) return <Navigate to={toCart ? "/carrito" : "/cuenta"} replace />;
+  if (user) return <Navigate to={back?.path ?? "/cuenta"} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -59,7 +64,7 @@ export function Login() {
   return (
     <div className="panel mx-auto my-6 max-w-md sm:p-10 bajo:my-0 bajo:px-8 bajo:py-5">
       <h1 className="text-4xl">{isNew ? "Crear cuenta" : "Entrar"}</h1>
-      {toCart && <p className="mt-2 text-muted">Después sigues con tu pago. Tu carrito te espera.</p>}
+      {back && <p className="mt-2 text-muted">{back.note}</p>}
       <form onSubmit={submit} className="mt-6 space-y-4 bajo:mt-3 bajo:space-y-3">
         <label className="block">
           <span className="font-semibold">Correo electrónico</span>

@@ -40,3 +40,10 @@ export async function createDatabase() {
   await pg.exec(readFileSync("supabase/seed.sql", "utf8"));
   return { pg, db: drizzle(pg, { schema }) as unknown as Db };
 }
+
+/** For the tests that have nothing to do with the customers' own designs. */
+export const noCustomDesigns = {
+  customArt: { signUpload: async () => ({ token: "" }), start: async () => null, link: async () => "", remove: async () => {} },
+  sendDesignReview: async () => {},
+  sendDesignToReview: async () => {},
+};

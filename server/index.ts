@@ -3,7 +3,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createApp } from "./app.js";
 import { connect, type Db } from "./db.js";
-import { sendToMailpit, sendWithResend } from "./email.js";
+import { designReviewEmail, designToReviewEmail, type Email, passwordResetEmail, sendToMailpit, sendWithResend } from "./email.js";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -18,12 +18,20 @@ const env = (name: string, local: string) => (inProduction ? requireEnv(name) : 
 // Created with the first request and reused by the next ones.
 let database: Db | undefined;
 let storage: SupabaseClient | undefined;
-const artwork = () => {
+const bucket = (name: string) => {
   storage ??= createClient(requireEnv("VITE_SUPABASE_URL"), requireEnv("SUPABASE_SERVICE_ROLE_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  return storage.storage.from("designs");
+  return storage.storage.from(name);
 };
+const artwork = () => bucket("designs");
+const customArt = () => bucket("custom-designs");
+
+const isLocal = () => requireEnv("VITE_SUPABASE_URL").startsWith("http://"); // hosted projects are always https
+const send = (to: string, email: Email) =>
+  isLocal()
+    ? sendToMailpit(to, email)
+    : sendWithResend(requireEnv("RESEND_API_KEY"), process.env.EMAIL_FROM || "LienzoShop <onboarding@resend.dev>", to, email);
 
 export const app = createApp({
   db: () => (database ??= connect(requireEnv("DATABASE_URL"))),
@@ -42,10 +50,13 @@ export const app = createApp({
     return result.success;
   },
 
-  sendPasswordReset: (email, link) =>
-    requireEnv("VITE_SUPABASE_URL").startsWith("http://") // hosted projects are always https
-      ? sendToMailpit(email, link)
-      : sendWithResend(requireEnv("RESEND_API_KEY"), process.env.EMAIL_FROM || "LienzoShop <onboarding@resend.dev>", email, link),
+  sendPasswordReset: (email, link) => send(email, passwordResetEmail(link)),
+  sendDesignReview: async (email, design, link) => send(email, designReviewEmail(design, link)),
+  sendDesignToReview: async (design, link) => {
+    const seller = process.env.SELLER_EMAIL || (isLocal() ? "vendedor@lienzoshop.test" : "");
+    if (seller) await send(seller, designToReviewEmail(design, link));
+    else console.warn("Nobody was told about a design to review: set SELLER_EMAIL");
+  },
 
   // The function trusts who we say the customer is because only we know the secret.
   callFunction: (path, method, user, body) =>
@@ -60,6 +71,30 @@ export const app = createApp({
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(25_000),
     }),
+
+  customArt: {
+    signUpload: async (path) => {
+      const { data, error } = await customArt().createSignedUploadUrl(path);
+      if (error) throw error;
+      return { token: data.token };
+    },
+    start: async (path) => {
+      const { data, error } = await customArt().createSignedUrl(path, 60);
+      if (error) return null; // it isn't there
+      const res = await fetch(data.signedUrl, { headers: { Range: "bytes=0-65535" }, signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`Could not read ${path} (${res.status})`);
+      return new Uint8Array(await res.arrayBuffer());
+    },
+    link: async (path, seconds, downloadAs) => {
+      const { data, error } = await customArt().createSignedUrl(path, seconds, { download: downloadAs });
+      if (error) throw error;
+      return data.signedUrl;
+    },
+    remove: async (paths) => {
+      const { error } = await customArt().remove(paths);
+      if (error) throw error;
+    },
+  },
 
   artwork: {
     signUpload: async (path) => {

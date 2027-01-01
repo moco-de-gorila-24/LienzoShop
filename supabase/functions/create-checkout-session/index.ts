@@ -6,6 +6,7 @@ import { admin, json, requireEnv, stripe } from "../_shared/clients.ts";
 import { getStripeCustomer, getUser } from "../_shared/customer.ts";
 import { sizeLabel } from "../_shared/format.ts";
 
+// designId is from the catalog, or the customer's own artwork once it was approved.
 // The color belongs to a product (shirt, mug…), so it also says which product this is.
 type CartLine = { designId: string; colorId: string; size: string; quantity: number };
 
@@ -58,33 +59,41 @@ Deno.serve(async (req) => {
     const cart = parseCart(await req.json().catch(() => null));
     if (!cart) return json({ error: "Carrito inválido" }, 400);
 
-    const [designsRes, colorsRes, sizesRes, productsRes] = await Promise.all([
+    const designIds = [...new Set(cart.map((l) => l.designId))];
+    const [designsRes, customRes, colorsRes, sizesRes, productsRes] = await Promise.all([
       admin.from("designs").select("id, name, image_url, price_cents")
-        .eq("is_active", true).in("id", [...new Set(cart.map((l) => l.designId))]),
+        .eq("is_active", true).in("id", designIds),
+      admin.from("custom_designs").select("id, name")
+        .eq("user_id", user.id).eq("status", "approved").in("id", designIds),
       admin.from("product_colors").select("id, name, hex, product")
         .eq("is_active", true).in("id", [...new Set(cart.map((l) => l.colorId))]),
       admin.from("product_sizes").select("product, code, extra_cents")
         .eq("is_active", true).in("code", [...new Set(cart.map((l) => l.size))]),
-      admin.from("products").select("slug, name, price_cents").eq("is_active", true),
+      admin.from("products").select("slug, name, price_cents, custom_price_cents").eq("is_active", true),
     ]);
-    for (const res of [designsRes, colorsRes, sizesRes, productsRes]) if (res.error) throw res.error;
+    for (const res of [designsRes, customRes, colorsRes, sizesRes, productsRes]) if (res.error) throw res.error;
 
     const designs = new Map(designsRes.data!.map((d) => [d.id, d]));
+    const customs = new Map(customRes.data!.map((d) => [d.id, { ...d, image_url: `/api/custom-designs/${d.id}/image` }]));
     const colors = new Map(colorsRes.data!.map((c: Color) => [c.id, c]));
     const sizes = new Map(sizesRes.data!.map((s) => [`${s.product}|${s.code}`, s]));
     const products = new Map(productsRes.data!.map((p) => [p.slug, p]));
 
     const lines = [];
     for (const line of cart) {
-      const design = designs.get(line.designId);
+      const custom = customs.get(line.designId);
+      const design = custom ?? designs.get(line.designId);
       const color = colors.get(line.colorId);
       const product = color && products.get(color.product);
       const size = color && sizes.get(`${color.product}|${line.size}`);
-      if (!design || !color || !product || !size) {
+      const price = custom
+        ? product?.custom_price_cents ?? product?.price_cents
+        : product?.price_cents ?? designs.get(line.designId)?.price_cents;
+      if (!design || !color || !product || !size || price == null) {
         return json({ error: "Un producto del carrito ya no está disponible. Revísalo e intenta de nuevo." }, 409);
       }
-      const unit = (product.price_cents ?? design.price_cents) + size.extra_cents;
-      lines.push({ product, design, color, size, quantity: line.quantity, unit });
+      const unit = price + size.extra_cents;
+      lines.push({ product, design, isCustom: !!custom, color, size, quantity: line.quantity, unit });
     }
 
     const subtotal = lines.reduce((sum, l) => sum + l.unit * l.quantity, 0);
@@ -108,7 +117,8 @@ Deno.serve(async (req) => {
       lines.map((l) => ({
         order_id: orderId,
         product_name: l.product.name,
-        design_id: l.design.id,
+        design_id: l.isCustom ? null : l.design.id,
+        custom_design_id: l.isCustom ? l.design.id : null,
         design_name: l.design.name,
         design_image_url: l.design.image_url,
         color_name: l.color.name,
@@ -142,7 +152,7 @@ Deno.serve(async (req) => {
           product_data: {
             name: `${l.product.name} "${l.design.name}"`,
             description: `Color ${l.color.name} · ${sizeLabel(l.size.code)}`,
-            images: publicImage(l.design.image_url),
+            images: l.isCustom ? [] : publicImage(l.design.image_url),
           },
         },
       })),

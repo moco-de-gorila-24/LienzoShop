@@ -115,7 +115,7 @@ export type CatalogProduct = { product: AdminProduct; colors: AdminColor[]; size
 export const fetchCatalog = () =>
   apiOr<CatalogProduct[]>("No pudimos cargar los productos. Intenta de nuevo.", "/admin/catalog");
 
-export async function saveProduct(slug: string, values: Partial<Pick<AdminProduct, "price_cents" | "is_active">>): Promise<void> {
+export async function saveProduct(slug: string, values: Partial<Pick<AdminProduct, "price_cents" | "custom_price_cents" | "is_active">>): Promise<void> {
   await apiOr(NOT_SAVED, `/admin/products/${encodeURIComponent(slug)}`, "PATCH", values);
 }
 

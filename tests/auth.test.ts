@@ -3,14 +3,14 @@ import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createApp } from "../server/app.js";
 import { type Db, queryAs } from "../server/db.js";
 import { users } from "../server/schema.js";
-import { createDatabase, LEGACY } from "./database.js";
+import { createDatabase, LEGACY, noCustomDesigns } from "./database.js";
 
 let pg: PGlite;
 let db: Db;
 let human = true;
 const links: { email: string; link: string }[] = [];
 
-const build = (siteUrl: string) => createApp({
+const build = (siteUrl: string) => createApp({ ...noCustomDesigns,
   db: () => db,
   siteUrl,
   verifyCaptcha: async () => human,

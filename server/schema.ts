@@ -62,6 +62,7 @@ export const products = pgTable("products", {
   plural: text().notNull(),
   material: text().notNull(),
   price_cents: integer(),
+  custom_price_cents: integer(),
   is_active: boolean().notNull().default(true),
   position: integer().notNull().default(0),
 });
@@ -93,6 +94,22 @@ export const productSizes = pgTable("product_sizes", {
   is_active: boolean().notNull().default(true),
   position: integer().notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.product, t.code] })]);
+
+export const customDesignStatus = pgEnum("custom_design_status", ["uploading", "pending", "approved", "rejected"]);
+
+export const customDesigns = pgTable("custom_designs", {
+  id: uuid().primaryKey().defaultRandom(),
+  user_id: uuid().notNull(),
+  email: text().notNull(),
+  name: text().notNull(),
+  path: text().notNull().unique(),
+  width: integer(),
+  height: integer(),
+  status: customDesignStatus().notNull().default("uploading"),
+  reason: text(),
+  created_at: createdAt(),
+  reviewed_at: timestamp({ withTimezone: true }),
+});
 
 export const orderStatus = pgEnum("order_status", ["pending", "processing", "paid", "fulfilled", "cancelled", "refunded"]);
 

@@ -27,11 +27,14 @@ export function Home() {
 
   return (
     <>
-      <div className="mb-14 bajo:mb-10">
+      <div className="mb-14 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 bajo:mb-10">
+        <div>
         <h1 className="text-4xl leading-none sm:text-5xl bajo:text-4xl">Elige tu diseño</h1>
         <p className={`mt-3 max-w-xl text-lg text-muted bajo:mt-2 ${product ? "" : "invisible"}`}>
           Lo imprimimos para ti en {product?.material ?? "algodón 100%"} y te lo enviamos a todo México.
         </p>
+        </div>
+        <Link to="/personalizar" className="btn">Sube tu propio diseño</Link>
       </div>
 
       {(designs.loading || products.loading) && <CatalogSkeleton />}
