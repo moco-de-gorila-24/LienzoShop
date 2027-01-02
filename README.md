@@ -1,9 +1,9 @@
 # LienzoShop
 
-Tienda de **camisetas y tazas personalizadas** con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Storage, Edge Functions) y **Stripe Checkout**.
+Tienda de **camisetas, tazas y platos personalizados** con **React (Vite + TypeScript + Tailwind)**, **Supabase** (Postgres, Storage, Edge Functions) y **Stripe Checkout**.
 
 El cliente elige el **producto**, un **diseño del catálogo**, el **color** y, en camisetas, la **talla**, y ve una vista previa al momento.
-Precio = precio del producto (taza: $199) o, si no tiene uno propio, el del diseño (camisetas) + extra de la talla (por ejemplo, XXG +$30). Se imprime bajo pedido: no se lleva inventario.
+Precio = precio del producto (taza: $199, plato: $249) o, si no tiene uno propio, el del diseño (camisetas) + extra de la talla (por ejemplo, XXG +$30). Se imprime bajo pedido: no se lleva inventario.
 
 ## Cómo funciona
 
@@ -202,9 +202,11 @@ Agrega `VITE_STRIPE_PUBLISHABLE_KEY` en Vercel y luego despliega, seguidas, la f
 
 ## Pendientes conocidos
 
-- No se lleva inventario de camisetas ni tazas lisas: si se acaba un color o talla, apágalo en Administrar → Productos.
+- No se lleva inventario de camisetas, tazas ni platos lisos: si se acaba un color o talla, apágalo en Administrar → Productos.
 - La vista previa usa fotos de archivo, no los productos que se venden. Para usar las propias, reemplaza las dos capas de `public/camiseta/` y `public/taza/`:
   `*-forma.webp` (silueta) y `camiseta-tela.webp` / `taza-luz.webp` (luces y sombras, con transparencia).
+  Las del plato (`public/plato/`) son un dibujo, no una foto.
+- La migración `plates` deja los platos apagados: en producción, agrega sus colores y su tamaño en Administrar → Productos, revisa el precio y enciéndelos.
 
 ## Créditos
 

@@ -36,7 +36,7 @@ export function Layout() {
           <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6 px-4 py-10 lg:px-8 bajo:py-6">
             <div>
               <p className="font-display text-2xl font-extrabold">LienzoShop</p>
-              <p className="mt-1 text-white/75">Camisetas y tazas impresas bajo pedido.</p>
+              <p className="mt-1 text-white/75">Camisetas, tazas y platos impresos bajo pedido.</p>
             </div>
             <p className="text-sm text-white/75">© {new Date().getFullYear()} LienzoShop · Pagos seguros con Stripe</p>
           </div>

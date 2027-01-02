@@ -7,8 +7,8 @@ type Mockup = {
   print: string;
 };
 
-// Both layers of each product come from one photo of the real thing (credits in README): its silhouette, and its
-// folds or reflections as transparent light and shadow. Any color works without needing a photo per color.
+// Each product has two layers: its silhouette, and its folds or reflections as transparent light and shadow. They come
+// from one photo of the real thing (credits in README), except the plate's, which are drawn. Any color works without needing a photo per color.
 const MOCKUPS: Record<string, Mockup> = {
   camiseta: {
     shape: "/camiseta/camiseta-forma.webp",
@@ -19,6 +19,11 @@ const MOCKUPS: Record<string, Mockup> = {
     shape: "/taza/taza-forma.webp",
     light: "/taza/taza-luz.webp",
     print: "top-[29%] left-[43%] w-[38%]",
+  },
+  plato: {
+    shape: "/plato/plato-forma.svg",
+    light: "/plato/plato-luz.svg",
+    print: "top-[29%] left-[27%] w-[46%]",
   },
 };
 

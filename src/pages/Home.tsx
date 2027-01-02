@@ -112,7 +112,7 @@ export function Home() {
                 </div>
               )}
               {colors.length > 0 && (
-                <div className="mt-4" role="group" aria-label={`Color de la ${product.name.toLowerCase()}`}>
+                <div className="mt-4" role="group" aria-label={`Color: ${product.name.toLowerCase()}`}>
                   <ColorPicker colors={colors} selectedId={color?.id} onSelect={setColorId} />
                 </div>
               )}

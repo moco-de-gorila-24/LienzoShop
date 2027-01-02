@@ -69,7 +69,7 @@ test("a visitor sees only what is on sale", async () => {
   expect((await call(null, "GET", "/designs/planeta")).body).toBeNull();
 
   const { body } = await call(null, "GET", "/products");
-  expect(body.map((p: any) => [p.product.slug, p.colors.length, p.sizes.length])).toEqual([["camiseta", 5, 5], ["taza", 4, 1]]);
+  expect(body.map((p: any) => [p.product.slug, p.colors.length, p.sizes.length])).toEqual([["camiseta", 5, 5], ["taza", 4, 1], ["plato", 4, 1]]);
   // An admin doesn't see hidden products in the store either.
   expect((await call(ADMIN, "GET", "/designs")).body).toHaveLength(11);
 });

@@ -10,7 +10,11 @@ insert into public.product_colors (product, name, hex, position) values
   ('taza', 'Blanco', '#f5f5f4', 1),
   ('taza', 'Negro', '#1c1917', 2),
   ('taza', 'Azul marino', '#1e3a5f', 3),
-  ('taza', 'Rojo', '#b91c1c', 4);
+  ('taza', 'Rojo', '#b91c1c', 4),
+  ('plato', 'Blanco', '#f5f5f4', 1),
+  ('plato', 'Negro', '#1c1917', 2),
+  ('plato', 'Azul marino', '#1e3a5f', 3),
+  ('plato', 'Arena', '#e7d8bd', 4);
 
 insert into public.product_sizes (product, code, extra_cents, position) values
   ('camiseta', 'CH', 0, 1),
@@ -18,7 +22,10 @@ insert into public.product_sizes (product, code, extra_cents, position) values
   ('camiseta', 'G', 0, 3),
   ('camiseta', 'XG', 0, 4),
   ('camiseta', 'XXG', 3000, 5),
-  ('taza', '15 oz', 0, 1);
+  ('taza', '15 oz', 0, 1),
+  ('plato', '25 cm', 0, 1);
+
+update public.products set is_active = true where slug = 'plato';
 
 insert into public.designs (name, slug, description, image_url, price_cents, position) values
   ('Sol de mediodía', 'sol-de-mediodia', 'Un sol radiante en tonos cálidos.', '/designs/sol.svg', 34900, 1),
