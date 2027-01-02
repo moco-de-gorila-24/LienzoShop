@@ -60,7 +60,7 @@ export function DesignOptions({ design: d, custom, options, basePrice, initialCo
   return (
     <div className="aparece grid items-start gap-8 md:grid-cols-2 lg:gap-14">
       <div className="escenario rounded-3xl p-6 sm:p-10 md:sticky md:top-20 lg:top-6 bajo:p-6">
-        {color && <ProductMockup product={product.slug} colorHex={color.hex} imageUrl={d.image_url} alt={`${product.name} ${d.name} color ${color.name}`} className="mx-auto w-full bajo:max-w-[calc((100dvh-10rem)*0.91)]" />}
+        {color && <ProductMockup product={product.slug} colorHex={color.hex} imageUrl={d.image_url} alt={`${product.name} ${d.name} color ${color.name}`} className="mx-auto w-full bajo:max-w-[max(14rem,calc((100dvh-10rem)*0.91))]" />}
       </div>
 
       <div>

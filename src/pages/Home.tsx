@@ -10,7 +10,7 @@ import { CatalogSkeleton } from "../components/Skeleton";
 import { ErrorMessage } from "../components/Status";
 
 export function Home() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const designs = useAsync(fetchDesigns, []);
   const products = useProducts();
   const [colorId, setColorId] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function Home() {
 
   return (
     <>
-      <div className="mb-14 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 bajo:mb-10">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 bajo:mb-6">
         <div>
         <h1 className="text-4xl leading-none sm:text-5xl bajo:text-4xl">Elige tu diseño</h1>
         <p className={`mt-3 max-w-xl text-lg text-muted bajo:mt-2 ${product ? "" : "invisible"}`}>
@@ -36,6 +36,25 @@ export function Home() {
         </div>
         <Link to="/personalizar" className="btn">Sube tu propio diseño</Link>
       </div>
+
+      {products.loading && !products.data && <div aria-hidden="true" className="hueso mb-8 h-12 w-56 rounded-2xl bajo:mb-6" />}
+      {products.data && products.data.length > 1 && (
+        <div className="mb-8 flex flex-wrap gap-2 bajo:mb-6" role="group" aria-label="Producto">
+          {products.data.map(({ product: p }) => (
+            <button
+              key={p.slug}
+              type="button"
+              aria-pressed={p === product}
+              onClick={() => setParams({ producto: p.slug }, { replace: true })}
+              className={`min-h-12 rounded-2xl border-2 px-4 font-semibold transition-colors ${
+                p === product ? "border-ink bg-ink text-on-ink" : "border-line bg-surface hover:border-ink"
+              }`}
+            >
+              {p.plural}
+            </button>
+          ))}
+        </div>
+      )}
 
       {(designs.loading || products.loading) && <CatalogSkeleton />}
       {error && <ErrorMessage error={error} />}
@@ -93,7 +112,7 @@ export function Home() {
                 </div>
               )}
               {colors.length > 0 && (
-                <div className="mt-4" role="group" aria-label={`Color de la ${product.name.toLowerCase()}`}>
+                <div className="mt-4" role="group" aria-label={`Color: ${product.name.toLowerCase()}`}>
                   <ColorPicker colors={colors} selectedId={color?.id} onSelect={setColorId} />
                 </div>
               )}

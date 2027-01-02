@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="990" viewBox="0 0 900 990">
+  <defs>
+    <linearGradient id="ala" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.32"/>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="pared" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+      <stop offset="0" stop-color="#000" stop-opacity="0.3"/>
+      <stop offset="0.5" stop-color="#000" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="filo" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.3"/>
+    </linearGradient>
+    <filter id="suave" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="brillo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <circle cx="450" cy="495" r="415" fill="url(#ala)"/>
+  <circle cx="450" cy="495" r="410" fill="none" stroke="url(#filo)" stroke-width="10"/>
+  <circle cx="450" cy="495" r="298" fill="none" stroke="url(#pared)" stroke-width="26" filter="url(#suave)"/>
+  <path d="M122 405A340 340 0 0 1 300 190" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="16" stroke-linecap="round" filter="url(#brillo)"/>
+</svg>
