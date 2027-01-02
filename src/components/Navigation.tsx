@@ -43,15 +43,17 @@ function useLinks(products: Product[] | undefined) {
       text: p.plural,
       active: inCatalog && p.slug === current?.slug,
     })),
+    custom: { to: "/personalizar", icon: "personalizar", text: "Tu diseño", active: pathname.startsWith("/personalizar") },
     others: [
       { to: "/carrito", icon: "carrito", text: "Carrito", active: pathname === "/carrito", label: `Carrito, ${count} artículos`, count },
-      { to: account, icon: "cuenta", text: user ? "Mi cuenta" : "Entrar", active: pathname.startsWith(account) },
-      ...(user?.is_admin ? [{ to: "/admin", icon: "admin", text: "Administrar", active: pathname.startsWith("/admin") }] : []),
+      { to: account, icon: "cuenta", text: user ? "Mi cuenta" : "Entrar", short: user ? "Cuenta" : undefined, active: pathname.startsWith(account) },
+      ...(user?.is_admin ? [{ to: "/admin", icon: "admin", text: "Administrar", short: "Admin", active: pathname.startsWith("/admin") }] : []),
     ],
   };
 }
 
-type NavItem = { to: string; icon: string; text: string; active: boolean; label?: string; count?: number };
+/** `short` is the text for the bottom bar, where up to six links share the width of a phone. */
+type NavItem = { to: string; icon: string; text: string; short?: string; active: boolean; label?: string; count?: number };
 
 function SidebarLink({ to, icon, text, active, label, count = 0 }: NavItem) {
   return (
@@ -72,7 +74,6 @@ function SidebarLink({ to, icon, text, active, label, count = 0 }: NavItem) {
 
 /** Navigation on wide screens. */
 export function Sidebar({ products, loading }: Props) {
-  const { pathname } = useLocation();
   const links = useLinks(products);
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
@@ -83,7 +84,7 @@ export function Sidebar({ products, loading }: Props) {
         <p className="px-3 pb-1 text-sm text-muted">Productos</p>
         {loading && !products && [0, 1].map((i) => <div key={i} aria-hidden="true" className="hueso h-11 rounded-2xl" />)}
         {links.products.map((l) => <SidebarLink key={l.to} {...l} />)}
-        <SidebarLink to="/personalizar" icon="personalizar" text="Tu diseño" active={pathname.startsWith("/personalizar")} />
+        <SidebarLink {...links.custom} />
         <hr className="my-3 border-line" />
         {links.others.map((l) => <SidebarLink key={l.to} {...l} />)}
       </nav>
@@ -98,13 +99,13 @@ export function BottomBar({ products }: Pick<Props, "products">) {
   return (
     <nav aria-label="Principal" className="sticky bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       <div className="mx-auto flex min-h-15 max-w-lg">
-        {[...links.products, ...links.others].map(({ to, icon, text, active, label, count = 0 }: NavItem) => (
+        {[...links.products, links.custom, ...links.others].map(({ to, icon, text, short, active, label, count = 0 }: NavItem) => (
           <Link
             key={to}
             to={to}
             aria-label={label}
             aria-current={active ? "page" : undefined}
-            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors ${
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold max-[22.5rem]:text-[0.625rem] transition-colors ${
               active ? "text-acento" : "text-muted"
             }`}
           >
@@ -114,7 +115,7 @@ export function BottomBar({ products }: Pick<Props, "products">) {
                 <span className="absolute -top-1.5 left-3.5 min-w-5 rounded-full bg-sun px-1 text-center leading-5 text-[#191536]">{count}</span>
               )}
             </span>
-            {text}
+            {short ?? text}
           </Link>
         ))}
       </div>

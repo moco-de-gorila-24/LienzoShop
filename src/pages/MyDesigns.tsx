@@ -163,8 +163,8 @@ function UploadForm({ onSent }: { onSent: (name: string) => void }) {
     <form onSubmit={submit} className="grid items-start gap-8 md:grid-cols-2">
       <div className="escenario rounded-3xl p-6 bajo:p-4">
         {preview
-          ? <ProductMockup key={current.product.slug} product={current.product.slug} colorHex={color?.hex ?? "#f5f5f4"} imageUrl={preview.url} alt={`Tu diseño en una ${current.product.name.toLowerCase()}`} className="mx-auto w-full max-w-md bajo:max-w-[calc((100dvh-14rem)*0.91)]" />
-          : <div className="mockup-size mx-auto grid w-full max-w-md place-items-center text-center text-muted bajo:max-w-[calc((100dvh-14rem)*0.91)]">Aquí verás cómo queda tu diseño</div>}
+          ? <ProductMockup key={current.product.slug} product={current.product.slug} colorHex={color?.hex ?? "#f5f5f4"} imageUrl={preview.url} alt={`Tu diseño en una ${current.product.name.toLowerCase()}`} className="mx-auto w-full max-w-md bajo:max-w-[max(14rem,calc((100dvh-14rem)*0.91))]" />
+          : <div className="mockup-size mx-auto grid w-full max-w-md place-items-center text-center text-muted bajo:max-w-[max(14rem,calc((100dvh-14rem)*0.91))]">Aquí verás cómo queda tu diseño</div>}
       </div>
       <div className="space-y-5 bajo:space-y-4">
         <label className="block">
