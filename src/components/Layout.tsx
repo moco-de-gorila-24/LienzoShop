@@ -9,7 +9,6 @@ export function Layout() {
   const { key, pathname } = useLocation();
   // Again when leaving the admin panel, where they may have changed.
   const options = useAsync(fetchProducts, [pathname.startsWith("/admin")]);
-  const products = options.data?.map((o) => o.product);
   const navigationType = useNavigationType();
 
   // The navigation is always at hand, so links get clicked from halfway down a page. "Back" keeps the browser's position.
@@ -19,7 +18,7 @@ export function Layout() {
 
   return (
     <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
-      <Sidebar products={products} loading={options.loading} />
+      <Sidebar />
 
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-4 py-1.5 lg:hidden">
         <Link to="/" className="font-display text-xl font-extrabold tracking-tight">
@@ -44,7 +43,7 @@ export function Layout() {
         </footer>
       </div>
 
-      <BottomBar products={products} />
+      <BottomBar />
     </div>
   );
 }
